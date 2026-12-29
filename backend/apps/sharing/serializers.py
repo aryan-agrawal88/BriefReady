@@ -48,3 +48,9 @@ class ProjectShareSerializer(serializers.ModelSerializer):
             "createdAt",
         ]
         read_only_fields = fields
+
+
+class ShareCreateResponseSerializer(serializers.Serializer):
+    share = ProjectShareSerializer()
+    token = serializers.CharField()
+    url = serializers.URLField()

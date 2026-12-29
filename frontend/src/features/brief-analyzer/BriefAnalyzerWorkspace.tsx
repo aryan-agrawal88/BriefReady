@@ -1,9 +1,8 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { Requirement, RequirementStatus } from "../../shared/contracts";
-import { analyzeWithGemini } from "../../shared/api/analysis";
 import { useWorkspaceStore } from "../../shared/state/workspaceStore";
-import { analyzeBrief, verifySuggestions } from "./engine/analyzeBrief";
+import { analyzeWithOptionalGemini } from "./analyzeWithOptionalGemini";
 import type { BriefAnalysis } from "./engine/types";
 
 const PaperBurnTransition = lazy(async () => {
@@ -151,15 +150,12 @@ export function BriefAnalyzerWorkspace() {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
     try {
-      const result = externalProcessingConsent
-        ? verifySuggestions(
-            sourceText,
-            (
-              await analyzeWithGemini(sourceText, externalProcessingConsent)
-            ).candidates,
-          )
-        : analyzeBrief(sourceText);
-      setAnalysis(result);
+      const outcome = await analyzeWithOptionalGemini(
+        sourceText,
+        externalProcessingConsent,
+      );
+      setAnalysis(outcome.analysis);
+      setAnalysisError(outcome.fallbackMessage ?? "");
       setAnalysisStatus("complete");
     } catch (error) {
       setAnalysisStatus("error");
