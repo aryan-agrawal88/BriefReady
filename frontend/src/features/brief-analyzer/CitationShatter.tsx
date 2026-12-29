@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { gsap } from "gsap";
 import type { VerificationDecision } from "../../shared/contracts";
 
@@ -20,9 +20,10 @@ export function CitationShatter({
   children,
 }: CitationShatterProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion() ?? false;
 
   useEffect(() => {
-    if (decision !== "rejected" || !cardRef.current) return;
+    if (reducedMotion || decision !== "rejected" || !cardRef.current) return;
     const context = gsap.context(() => {
       gsap.fromTo(
         cardRef.current,
@@ -49,7 +50,7 @@ export function CitationShatter({
         });
     }, cardRef);
     return () => context.revert();
-  }, [decision]);
+  }, [decision, reducedMotion]);
 
   return (
     <motion.div
@@ -57,7 +58,7 @@ export function CitationShatter({
       className={`citation-shatter citation-shatter--${decision ?? "pending"}`}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
+      transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeOut" }}
     >
       {decision === "rejected" && (
         <div className="citation-shatter__surface" aria-hidden="true">

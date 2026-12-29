@@ -73,6 +73,9 @@ class RegistrationSerializer(serializers.Serializer):
         UserProfile.objects.create(user=user)
         return user
 
+    def to_representation(self, instance):
+        return UserSerializer(instance, context=self.context).data
+
 
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)

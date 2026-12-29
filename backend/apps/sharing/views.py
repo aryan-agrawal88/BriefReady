@@ -107,4 +107,5 @@ class SharedProjectView(APIView):
             }
         )
         response["Cache-Control"] = "no-store"
+        response["Referrer-Policy"] = "no-referrer"
         return response

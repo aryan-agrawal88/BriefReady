@@ -28,7 +28,7 @@ INTENT = re.compile(
     r"acceptance\s+criteria)\b",
     re.IGNORECASE,
 )
-NUMBER = re.compile(r"\b\d+(?:[,.]\d+)*\b")
+NUMBER = re.compile(r"\d+(?:[,.]\d+)*%?")
 CLAUSE_SEPARATOR = re.compile(
     r"[;,\n.!?]|\b(?:but|however|although|except)\b",
     re.IGNORECASE,

@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from django.conf import settings
 from google import genai
+import httpx2
 from pydantic import ValidationError
 
 from apps.analysis.schemas import CandidateExtraction
@@ -21,6 +22,15 @@ class GeminiProviderError(Exception):
 
 class GeminiResponseError(Exception):
     pass
+
+
+def _candidate_response_schema() -> dict:
+    schema = CandidateExtraction.model_json_schema()
+    schema["properties"]["candidates"]["items"] = schema["$defs"][
+        "RequirementCandidate"
+    ]
+    schema.pop("$defs")
+    return schema
 
 
 @lru_cache(maxsize=1)
@@ -59,13 +69,16 @@ def extract_candidates(source_text: str) -> CandidateExtraction:
             response_format={
                 "type": "text",
                 "mime_type": "application/json",
-                "schema": CandidateExtraction.model_json_schema(),
+                "schema": _candidate_response_schema(),
             },
             store=False,
             timeout=settings.GEMINI_TIMEOUT_SECONDS,
         )
     except genai.errors.APIError as exc:
         logger.warning("Gemini request failed with provider status %s.", exc.code)
+        raise GeminiProviderError from exc
+    except (httpx2.RequestError, TimeoutError) as exc:
+        logger.warning("Gemini request could not reach the provider.")
         raise GeminiProviderError from exc
 
     try:
