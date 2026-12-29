@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import type { Requirement, RequirementStatus } from "../../shared/contracts";
 import { analyzeWithGemini } from "../../shared/api/analysis";
 import { useWorkspaceStore } from "../../shared/state/workspaceStore";
-import { verifySuggestions } from "./engine/analyzeBrief";
+import { analyzeBrief, verifySuggestions } from "./engine/analyzeBrief";
 import type { BriefAnalysis } from "./engine/types";
 
 const PaperBurnTransition = lazy(async () => {
@@ -145,23 +145,20 @@ export function BriefAnalyzerWorkspace() {
 
   const runAnalysis = async () => {
     if (!sourceText.trim()) return;
-    if (!externalProcessingConsent) {
-      setAnalysisError(
-        "Consent is required before sending this message to Google for Gemini analysis.",
-      );
-      return;
-    }
     setAnalysisError("");
     setAnalysisStatus("analyzing");
     setIsBurning(true);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
     try {
-      const extraction = await analyzeWithGemini(
-        sourceText,
-        externalProcessingConsent,
-      );
-      const result = verifySuggestions(sourceText, extraction.candidates);
+      const result = externalProcessingConsent
+        ? verifySuggestions(
+            sourceText,
+            (
+              await analyzeWithGemini(sourceText, externalProcessingConsent)
+            ).candidates,
+          )
+        : analyzeBrief(sourceText);
       setAnalysis(result);
       setAnalysisStatus("complete");
     } catch (error) {
@@ -191,7 +188,7 @@ export function BriefAnalyzerWorkspace() {
             Turn the conversation into requirements you can prove.
           </p>
         </div>
-        <span className="privacy-badge">Gemini · consent required</span>
+        <span className="privacy-badge">Local-first · Gemini optional</span>
       </header>
 
       <div className="analyzer__split">
@@ -250,8 +247,8 @@ export function BriefAnalyzerWorkspace() {
               disabled={analysisStatus === "analyzing" || isBurning}
             />
             <span>
-              I consent to send this message to Google for Gemini analysis.
-              Citation Lock will independently verify the returned suggestions.
+              Use optional Gemini analysis. This sends the current message to
+              Google; Citation Lock will independently verify its suggestions.
             </span>
           </label>
           {clipboardError && (
@@ -268,7 +265,6 @@ export function BriefAnalyzerWorkspace() {
             className="button button--primary analyze-button"
             disabled={
               !sourceText.trim() ||
-              !externalProcessingConsent ||
               analysisStatus === "analyzing" ||
               isBurning
             }
@@ -279,7 +275,9 @@ export function BriefAnalyzerWorkspace() {
               ? "Analyzing evidence..."
               : isBurning
                 ? "Revealing verified results..."
-              : "Analyze message"}
+                : externalProcessingConsent
+                  ? "Analyze with Gemini"
+                  : "Analyze locally"}
           </button>
         </section>
 
@@ -425,14 +423,16 @@ export function BriefAnalyzerWorkspace() {
               </>
             )}
           </div>
-          <Suspense fallback={null}>
-            <PaperBurnTransition
-              active={isBurning}
-              complete={analysisStatus === "complete"}
-              sourceText={sourceText}
-              onComplete={onBurnComplete}
-            />
-          </Suspense>
+          {isBurning && (
+            <Suspense fallback={null}>
+              <PaperBurnTransition
+                active={isBurning}
+                complete={analysisStatus === "complete"}
+                sourceText={sourceText}
+                onComplete={onBurnComplete}
+              />
+            </Suspense>
+          )}
         </section>
       </div>
     </main>

@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
+from django.utils import timezone
 
 from apps.projects.models import Project
 from apps.sharing.models import ProjectShare
@@ -56,6 +59,27 @@ class ProjectShareApiTests(APITestCase):
         self.client.force_authenticate(user=None)
         revoked_response = self.client.get(f"/api/shared/{token}/")
         self.assertEqual(revoked_response.status_code, 404)
+
+    def test_expired_share_url_is_not_accessible(self):
+        create_response = self.client.post(
+            "/api/shares/",
+            {
+                "projectId": str(self.project.id),
+                "expiresAt": (timezone.now() + timedelta(days=1)).isoformat(),
+            },
+            format="json",
+        )
+        self.assertEqual(create_response.status_code, 201)
+        share = ProjectShare.objects.get()
+        share.expires_at = timezone.now() - timedelta(seconds=1)
+        share.save(update_fields=["expires_at"])
+
+        self.client.force_authenticate(user=None)
+        expired_response = self.client.get(
+            f"/api/shared/{create_response.data['token']}/"
+        )
+
+        self.assertEqual(expired_response.status_code, 404)
 
     def test_another_owner_cannot_create_project_share(self):
         self.client.force_authenticate(self.other_user)

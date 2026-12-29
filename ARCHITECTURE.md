@@ -3,10 +3,11 @@
 ## Product and invariants
 
 BriefReady turns client communications into traceable project requirements.
-Gemini performs candidate extraction only after a user explicitly consents to
-send that message for external processing. Citation Lock remains deterministic
-and authoritative: model output is untrusted until checked against the exact
-source text.
+The deterministic browser analyzer is the default and works without network
+access or a Gemini API key. Gemini is an optional extraction enhancement used
+only after the user explicitly opts in for the current message. Citation Lock
+remains deterministic and authoritative: model output is untrusted until
+checked against the exact source text.
 
 The following invariants apply across the application:
 
@@ -46,11 +47,12 @@ backend/
 docs/                    Team integration and operational documentation
 ```
 
-The browser owns the source editor, consent state, Citation Lock, and unsaved
-guest session. Django brokers consented Gemini requests and owns accounts and
-explicitly synchronized records. PostgreSQL is the production database; SQLite
-is for local development and tests. The backend must enforce ownership at the
-queryset/object-permission boundary, not only in the UI.
+The browser owns the source editor, local analyzer, consent state, Citation
+Lock, and unsaved guest session. Django brokers consented Gemini requests and
+owns accounts and explicitly synchronized records. PostgreSQL is the
+production database; SQLite is for local development and tests. The backend
+must enforce ownership at the queryset/object-permission boundary, not only in
+the UI.
 
 ## Module contracts
 
@@ -62,17 +64,23 @@ implemented.
 
 ### Brief analysis
 
-`features/brief-analyzer` owns source editing, explicit processing consent,
-Gemini request state, Citation Lock verification, highlighting, and requirement
-inspection. The backend asks Gemini for structured candidate claims and exact
-quotations; the browser resolves quotation offsets and Citation Lock assigns
-the decision and evidence trace. Gemini cannot bypass verification.
+`features/brief-analyzer` owns source editing, local deterministic extraction,
+explicit Gemini processing consent, Citation Lock verification, highlighting,
+and requirement inspection. Local analysis is the default. Only the opt-in
+path asks the backend for Gemini candidate claims and exact quotations; the
+browser resolves quotation offsets and Citation Lock assigns the decision and
+evidence trace. Gemini cannot bypass verification.
 
-The Gemini key exists only in backend environment configuration. A request
-without affirmative `externalProcessingConsent` is rejected. Consent is
-specific to each submitted message and does not imply project synchronization
-or storage. Gemini requests are stateless and set `store=false`. The UI clearly
-states that the message will be sent to Google for analysis.
+The Gemini key exists only in backend environment configuration. The client
+does not call Gemini unless the user opts in; the backend independently rejects
+requests without affirmative `externalProcessingConsent`. Consent resets when
+the message changes and does not imply project synchronization or storage.
+Gemini requests are stateless and set `store=false`. The UI clearly states
+that opting in sends the message to Google for analysis.
+
+Paper Burn is mounted only while an analysis transition is active. Its renderer
+and Three.js dependencies remain deferred from the initial workspace load and
+are split into bounded production chunks; reduced-motion users skip the effect.
 
 ### Client state
 

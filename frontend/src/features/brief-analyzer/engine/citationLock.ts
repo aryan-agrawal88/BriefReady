@@ -14,7 +14,7 @@ const denialAfterTerm =
 const absenceBeforeTerm =
   /\b(?:don't have|do not have|doesn't have|does not have|haven't got|hasn't got)\s+(?:[\w-]+\s+){0,2}$/i;
 const uncertaintyPattern =
-  /\b(?:maybe|perhaps|possibly|might|could|not sure|uncertain|later|if possible|eventually|asap|soon|tbd|to be decided|around)\b/i;
+  /\b(?:maybe|perhaps|possibly|might|could|not sure|uncertain|later|yet|if possible|eventually|asap|soon|tbd|to be decided|around)\b/i;
 const requirementIntentPattern =
   /\b(?:need|want|require(?:d)?|must|should|include|add|build|create|provide|supply|support|allow|enable|implement|prefer|like|budget|deadline|due\s+date|by|before|within|works?\s+on\s+mobile|acceptance\s+criteria)\b/i;
 const numberPattern = /\d+(?:[,.]\d+)*%?/g;
