@@ -23,7 +23,11 @@ function check(passed: boolean, explanation: string): VerificationCheck {
   return { passed, explanation };
 }
 
-function findClause(sourceText: string, range: RequirementCandidate["range"]): string {
+function findClause(
+  sourceText: string,
+  range: RequirementCandidate["range"],
+): string {
+  if (!range) return "";
   const separators = /[;,\n.!?]|\b(?:but|however|although|except)\b/gi;
   let start = 0;
   let end = sourceText.length;
@@ -45,6 +49,7 @@ function findIntentContext(
   sourceText: string,
   range: RequirementCandidate["range"],
 ): string {
+  if (!range) return "";
   const separators = /[;.!?\n]|\b(?:but|however|although|except)\b/gi;
   let start = 0;
   let end = sourceText.length;
@@ -66,8 +71,8 @@ function hasNumbers(text: string): string[] {
   return text.match(numberPattern) ?? [];
 }
 
-function includesWholeAnchor(quotation: string, anchor: string): boolean {
-  if (!anchor.trim()) return false;
+function findWholeAnchorIndex(quotation: string, anchor: string): number {
+  if (!anchor.trim()) return -1;
   const normalizedAnchor = anchor.trim().toLowerCase();
   const normalizedQuotation = quotation.toLowerCase();
   let index = normalizedQuotation.indexOf(normalizedAnchor);
@@ -76,10 +81,10 @@ function includesWholeAnchor(quotation: string, anchor: string): boolean {
     const after = quotation[index + anchor.trim().length] ?? "";
     const isWordCharacter = (character: string) =>
       /[\p{L}\p{N}_]/u.test(character);
-    if (!isWordCharacter(before) && !isWordCharacter(after)) return true;
+    if (!isWordCharacter(before) && !isWordCharacter(after)) return index;
     index = normalizedQuotation.indexOf(normalizedAnchor, index + 1);
   }
-  return false;
+  return -1;
 }
 
 export function verifyCandidate(
@@ -89,8 +94,11 @@ export function verifyCandidate(
   sourceLabel = "Original client message",
   sourceType: EvidenceSourceType = "client_message",
 ): VerifiedCandidate {
-  const { start, end } = candidate.range;
+  const range = candidate.range;
+  const start = range?.start ?? -1;
+  const end = range?.end ?? -1;
   const rangeIsValid =
+    range !== undefined &&
     Number.isInteger(start) &&
     Number.isInteger(end) &&
     start >= 0 &&
@@ -99,10 +107,13 @@ export function verifyCandidate(
   const extractedQuotation = rangeIsValid
     ? sourceText.slice(start, end)
     : "";
+  const anchorInQuotation = rangeIsValid
+    ? findWholeAnchorIndex(extractedQuotation, candidate.anchor)
+    : -1;
   const quotationIsVerified =
     rangeIsValid &&
     extractedQuotation === candidate.quotation &&
-    includesWholeAnchor(extractedQuotation, candidate.anchor);
+    anchorInQuotation >= 0;
   const sourceQuotation = check(
     quotationIsVerified,
     quotationIsVerified
@@ -130,18 +141,34 @@ export function verifyCandidate(
       : "A number in the requirement is absent from its supporting quotation.",
   );
 
-  const before = sourceText.slice(Math.max(0, start - 60), start);
-  const after = sourceText.slice(end, Math.min(sourceText.length, end + 40));
+  const anchorStart =
+    quotationIsVerified && range
+      ? start + anchorInQuotation
+      : -1;
+  const anchorEnd =
+    anchorStart >= 0 ? anchorStart + candidate.anchor.trim().length : -1;
+  const before =
+    anchorStart >= 0
+      ? sourceText.slice(Math.max(0, anchorStart - 60), anchorStart)
+      : "";
+  const after =
+    anchorEnd >= 0
+      ? sourceText.slice(anchorEnd, Math.min(sourceText.length, anchorEnd + 40))
+      : "";
   const denied =
-    denialBeforeTerm.test(before) || denialAfterTerm.test(after);
-  const absenceStated = absenceBeforeTerm.test(before);
+    anchorStart >= 0 &&
+    (denialBeforeTerm.test(before) || denialAfterTerm.test(after));
+  const absenceStated =
+    anchorStart >= 0 && absenceBeforeTerm.test(before);
   const negation = check(
-    !denied && !absenceStated,
-    denied
-      ? "The nearby source text explicitly denies this requirement."
-      : absenceStated
-        ? "The source describes something as not yet present; it does not confirm the requirement."
-        : "No directly attached negation was found for this claim.",
+    anchorStart >= 0 && !denied && !absenceStated,
+    anchorStart < 0
+      ? "Negation cannot be assessed without a verified source quotation."
+      : denied
+        ? "The nearby source text explicitly denies this requirement."
+        : absenceStated
+          ? "The source describes something as not yet present; it does not confirm the requirement."
+          : "No directly attached negation was found for this claim.",
   );
 
   const uncertain = uncertaintyPattern.test(clause);
@@ -167,7 +194,7 @@ export function verifyCandidate(
           sourceId,
           sourceLabel,
           quotation: candidate.quotation,
-          range: candidate.range,
+          ...(range ? { range } : {}),
           recordedAt: new Date().toISOString(),
         },
       ]

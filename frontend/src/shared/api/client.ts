@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -13,6 +15,16 @@ interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
 }
 
+function responseMessage(payload: unknown): string | undefined {
+  if (typeof payload !== "object" || payload === null) return undefined;
+  const error = (payload as Record<string, unknown>).error;
+  if (typeof error !== "object" || error === null) return undefined;
+  const details = (error as Record<string, unknown>).details;
+  if (typeof details === "string") return details;
+  if (details !== undefined) return JSON.stringify(details);
+  return undefined;
+}
+
 function csrfToken(): string | undefined {
   const cookie = document.cookie
     .split("; ")
@@ -23,6 +35,7 @@ function csrfToken(): string | undefined {
 export async function requestJson<T>(
   path: string,
   options: ApiRequestOptions = {},
+  schema?: z.ZodType<T>,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
@@ -43,7 +56,7 @@ export async function requestJson<T>(
     ...options,
     body,
     headers,
-    credentials: "same-origin",
+    credentials: "include",
   });
 
   const responseText = await response.text();
@@ -57,10 +70,10 @@ export async function requestJson<T>(
   }
   if (!response.ok) {
     throw new ApiError(
-      `Request failed with status ${response.status}`,
+      responseMessage(payload) ?? `Request failed with status ${response.status}`,
       response.status,
       payload,
     );
   }
-  return payload as T;
+  return schema ? schema.parse(payload) : (payload as T);
 }

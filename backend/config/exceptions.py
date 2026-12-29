@@ -1,4 +1,3 @@
-from rest_framework import status
 from rest_framework.views import exception_handler
 
 
@@ -9,9 +8,7 @@ def api_exception_handler(exc, context):
 
     response.data = {
         "error": {
-            "code": status.HTTP_STATUS_CODES.get(
-                response.status_code, "request_error"
-            ).lower().replace(" ", "_"),
+            "code": getattr(exc, "default_code", "request_error"),
             "details": response.data,
         }
     }

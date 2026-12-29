@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import type { Requirement, RequirementStatus } from "../../shared/contracts";
+import { analyzeWithGemini } from "../../shared/api/analysis";
 import { useWorkspaceStore } from "../../shared/state/workspaceStore";
-import { analyzeBrief } from "./engine/analyzeBrief";
+import { verifySuggestions } from "./engine/analyzeBrief";
 import type { BriefAnalysis } from "./engine/types";
 import { CitationShatter } from "./CitationShatter";
 
@@ -83,6 +84,8 @@ export function BriefAnalyzerWorkspace() {
   );
   const [analysis, setAnalysis] = useState<BriefAnalysis | null>(null);
   const [isBurning, setIsBurning] = useState(false);
+  const [externalProcessingConsent, setExternalProcessingConsent] =
+    useState(false);
   const [clipboardError, setClipboardError] = useState("");
   const [analysisError, setAnalysisError] = useState("");
 
@@ -117,6 +120,7 @@ export function BriefAnalyzerWorkspace() {
       setAnalysis(null);
       setAnalysisError("");
       setIsBurning(false);
+      setExternalProcessingConsent(false);
       selectRequirement(null);
     },
     [selectRequirement, setAnalysisStatus, setSourceText],
@@ -137,13 +141,23 @@ export function BriefAnalyzerWorkspace() {
 
   const runAnalysis = async () => {
     if (!sourceText.trim()) return;
+    if (!externalProcessingConsent) {
+      setAnalysisError(
+        "Consent is required before sending this message to Google for Gemini analysis.",
+      );
+      return;
+    }
     setAnalysisError("");
     setAnalysisStatus("analyzing");
     setIsBurning(true);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
     try {
-      const result = analyzeBrief(sourceText);
+      const extraction = await analyzeWithGemini(
+        sourceText,
+        externalProcessingConsent,
+      );
+      const result = verifySuggestions(sourceText, extraction.candidates);
       setAnalysis(result);
       setAnalysisStatus("complete");
     } catch (error) {
@@ -173,7 +187,7 @@ export function BriefAnalyzerWorkspace() {
             Turn the conversation into requirements you can prove.
           </p>
         </div>
-        <span className="privacy-badge">Local analysis · No upload</span>
+        <span className="privacy-badge">Gemini · consent required</span>
       </header>
 
       <div className="analyzer__split">
@@ -222,6 +236,20 @@ export function BriefAnalyzerWorkspace() {
               </button>
             ))}
           </div>
+          <label className="external-consent">
+            <input
+              type="checkbox"
+              checked={externalProcessingConsent}
+              onChange={(event) =>
+                setExternalProcessingConsent(event.target.checked)
+              }
+              disabled={analysisStatus === "analyzing" || isBurning}
+            />
+            <span>
+              I consent to send this message to Google for Gemini analysis.
+              Citation Lock will independently verify the returned suggestions.
+            </span>
+          </label>
           {clipboardError && (
             <p className="inline-error" role="alert">
               {clipboardError}
@@ -236,6 +264,7 @@ export function BriefAnalyzerWorkspace() {
             className="button button--primary analyze-button"
             disabled={
               !sourceText.trim() ||
+              !externalProcessingConsent ||
               analysisStatus === "analyzing" ||
               isBurning
             }

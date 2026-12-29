@@ -4,6 +4,7 @@ import type {
   RequirementCategory,
   EvidenceSourceType,
   ClarificationQuestion,
+  RequirementSuggestion,
   VerificationResult,
 } from "../../../shared/contracts";
 import { verifyCandidate } from "./citationLock";
@@ -111,9 +112,10 @@ function missingRequirement(
   };
 }
 
-export function analyzeBrief(
+function finalizeCandidates(
   sourceText: string,
-  rules: readonly AnalyzerRule[] = DEFAULT_RULES,
+  candidates: RequirementCandidate[],
+  categories: readonly RequirementCategory[],
   sourceId = "client-message",
   sourceLabel = "Original client message",
   sourceType: EvidenceSourceType = "client_message",
@@ -123,35 +125,23 @@ export function analyzeBrief(
   const candidateRuleIds = new Map<string, string>();
   const seen = new Set<string>();
 
-  for (const rule of rules) {
-    const pattern = new RegExp(
-      rule.pattern.source,
-      rule.pattern.flags.includes("g")
-        ? rule.pattern.flags
-        : `${rule.pattern.flags}g`,
-    );
-    let match: RegExpExecArray | null;
-    while ((match = pattern.exec(sourceText)) !== null) {
-      if (!match[0].length) {
-        pattern.lastIndex += 1;
-        continue;
-      }
-      const candidate = createCandidate(sourceText, rule, match);
-      const uniqueKey = `${candidate.category}:${candidate.range.start}:${candidate.range.end}`;
-      if (seen.has(uniqueKey)) continue;
-      seen.add(uniqueKey);
+  for (const candidate of candidates) {
+    const uniqueKey = candidate.range
+      ? `${candidate.category}:${candidate.range.start}:${candidate.range.end}`
+      : `${candidate.category}:${candidate.ruleId}:${candidate.statement}`;
+    if (seen.has(uniqueKey)) continue;
+    seen.add(uniqueKey);
 
-      const verified = verifyCandidate(
-        sourceText,
-        candidate,
-        sourceId,
-        sourceLabel,
-        sourceType,
-      );
-      requirements.push(verified.requirement);
-      verifications.push(verified.verification);
-      candidateRuleIds.set(candidate.id, rule.id);
-    }
+    const verified = verifyCandidate(
+      sourceText,
+      candidate,
+      sourceId,
+      sourceLabel,
+      sourceType,
+    );
+    requirements.push(verified.requirement);
+    verifications.push(verified.verification);
+    candidateRuleIds.set(candidate.id, candidate.ruleId);
   }
 
   const resolved = addConflictGroups(
@@ -201,7 +191,7 @@ export function analyzeBrief(
   );
   const allCategories = new Set<RequirementCategory>([
     ...SUPPORTED_CATEGORIES,
-    ...rules.map((rule) => rule.category),
+    ...categories,
   ]);
   for (const category of allCategories) {
     if (!presentCategories.has(category)) {
@@ -215,4 +205,72 @@ export function analyzeBrief(
     verifications: resolved.verifications,
     clarificationQuestions,
   };
+}
+
+export function analyzeBrief(
+  sourceText: string,
+  rules: readonly AnalyzerRule[] = DEFAULT_RULES,
+  sourceId = "client-message",
+  sourceLabel = "Original client message",
+  sourceType: EvidenceSourceType = "client_message",
+): BriefAnalysis {
+  const candidates: RequirementCandidate[] = [];
+  for (const rule of rules) {
+    const pattern = new RegExp(
+      rule.pattern.source,
+      rule.pattern.flags.includes("g")
+        ? rule.pattern.flags
+        : `${rule.pattern.flags}g`,
+    );
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(sourceText)) !== null) {
+      if (!match[0].length) {
+        pattern.lastIndex += 1;
+        continue;
+      }
+      candidates.push(createCandidate(sourceText, rule, match));
+    }
+  }
+  return finalizeCandidates(
+    sourceText,
+    candidates,
+    rules.map((rule) => rule.category),
+    sourceId,
+    sourceLabel,
+    sourceType,
+  );
+}
+
+export function verifySuggestions(
+  sourceText: string,
+  suggestions: readonly RequirementSuggestion[],
+  sourceId = "client-message",
+  sourceLabel = "Original client message",
+  sourceType: EvidenceSourceType = "client_message",
+): BriefAnalysis {
+  const candidates = suggestions.map((suggestion, index) => {
+    const start =
+      suggestion.quotation.length > 0
+        ? sourceText.indexOf(suggestion.quotation)
+        : -1;
+    const range =
+      start >= 0
+        ? { start, end: start + suggestion.quotation.length }
+        : undefined;
+    const ruleId = `${suggestion.category}:${suggestion.anchor.toLowerCase()}`;
+    return {
+      ...suggestion,
+      id: `gemini-${index}-${suggestion.category}`,
+      ruleId,
+      ...(range ? { range } : {}),
+    };
+  });
+  return finalizeCandidates(
+    sourceText,
+    candidates,
+    suggestions.map((suggestion) => suggestion.category),
+    sourceId,
+    sourceLabel,
+    sourceType,
+  );
 }

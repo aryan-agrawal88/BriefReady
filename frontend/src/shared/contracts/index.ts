@@ -22,8 +22,17 @@ export type RequirementCategory =
 export type EvidenceSourceType = "client_message" | "clarification_answer";
 
 export interface SourceRange {
+  /** Zero-based UTF-16 code-unit offsets, with an exclusive end. */
   start: number;
   end: number;
+}
+
+export interface RequirementSuggestion {
+  category: RequirementCategory;
+  statement: string;
+  anchor: string;
+  quotation: string;
+  weight: number;
 }
 
 export interface Evidence {
@@ -44,6 +53,7 @@ interface RequirementBase {
   explanation: string;
   weight: number;
   conflictGroupId?: Identifier;
+  verification?: VerificationResult;
   createdAt?: ISODateTime;
   updatedAt?: ISODateTime;
 }
@@ -123,10 +133,19 @@ export interface Project {
   ownerId?: Identifier;
   guestSessionId?: Identifier;
   version: number;
-  requirements: Requirement[];
+  requirements?: Requirement[];
+  source?: ProjectSource | null;
   readiness?: ReadinessState;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
+}
+
+export interface ProjectSource {
+  id: Identifier;
+  revision: number;
+  sourceLabel: string;
+  sourceText: string;
+  createdAt: ISODateTime;
 }
 
 export interface PrototypeConfiguration {

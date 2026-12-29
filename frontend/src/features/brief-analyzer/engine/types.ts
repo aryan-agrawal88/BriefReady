@@ -2,6 +2,7 @@ import type {
   ClarificationQuestion,
   RequirementCategory,
   Requirement,
+  RequirementSuggestion,
   VerificationResult,
   SourceRange,
 } from "../../../shared/contracts";
@@ -21,9 +22,11 @@ export interface RequirementCandidate {
   statement: string;
   anchor: string;
   quotation: string;
-  range: SourceRange;
+  range?: SourceRange;
   weight: number;
 }
+
+export type GeminiCandidateSuggestion = RequirementSuggestion;
 
 export interface VerifiedCandidate {
   requirement: Requirement;
