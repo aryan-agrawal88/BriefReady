@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from django.conf import settings
 from google import genai
+import httpx2
 from pydantic import ValidationError
 
 from apps.analysis.schemas import CandidateExtraction
@@ -23,6 +24,15 @@ class GeminiResponseError(Exception):
     pass
 
 
+def _candidate_response_schema() -> dict:
+    schema = CandidateExtraction.model_json_schema()
+    schema["properties"]["candidates"]["items"] = schema["$defs"][
+        "RequirementCandidate"
+    ]
+    schema.pop("$defs")
+    return schema
+
+
 @lru_cache(maxsize=1)
 def _client_for_key(api_key: str) -> genai.Client:
     return genai.Client(api_key=api_key)
@@ -36,8 +46,9 @@ def build_extraction_prompt(source_text: str) -> str:
         "Do not invent deliverables, features, values, or preferences. "
         "Include negative, conflicting, uncertain, and incomplete statements as "
         "candidates so a separate verifier can resolve them. "
-        "For each candidate, provide a concise statement, an exact literal anchor "
-        "present in quotation, and the complete exact source clause as quotation. "
+        "For each candidate, set statement to exactly '<category>: <anchor>' "
+        "using the literal anchor, provide that exact anchor, and quote the "
+        "complete exact source clause containing it. "
         "Preserve negation, uncertainty, and every number exactly. Set weight "
         "from 0 to 5 based on importance, not certainty. "
         "Use only the supplied category enum. Return an empty candidates list "
@@ -58,12 +69,16 @@ def extract_candidates(source_text: str) -> CandidateExtraction:
             response_format={
                 "type": "text",
                 "mime_type": "application/json",
-                "schema": CandidateExtraction.model_json_schema(),
+                "schema": _candidate_response_schema(),
             },
+            store=False,
             timeout=settings.GEMINI_TIMEOUT_SECONDS,
         )
     except genai.errors.APIError as exc:
         logger.warning("Gemini request failed with provider status %s.", exc.code)
+        raise GeminiProviderError from exc
+    except (httpx2.RequestError, TimeoutError) as exc:
+        logger.warning("Gemini request could not reach the provider.")
         raise GeminiProviderError from exc
 
     try:

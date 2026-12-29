@@ -31,7 +31,15 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class RegistrationSerializer(serializers.Serializer):
-    username = serializers.CharField(max_length=150)
+    username = serializers.CharField(
+        max_length=150,
+        validators=[
+            UniqueValidator(
+                queryset=User.objects.all(),
+                message="An account with this username already exists.",
+            )
+        ],
+    )
     email = serializers.EmailField(
         validators=[
             UniqueValidator(
@@ -64,6 +72,9 @@ class RegistrationSerializer(serializers.Serializer):
         )
         UserProfile.objects.create(user=user)
         return user
+
+    def to_representation(self, instance):
+        return UserSerializer(instance, context=self.context).data
 
 
 class LoginSerializer(serializers.Serializer):

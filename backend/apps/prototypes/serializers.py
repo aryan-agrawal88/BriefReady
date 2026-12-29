@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import serializers
 
 from apps.projects.models import Project
@@ -14,6 +15,7 @@ class PrototypeConfigurationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PrototypeConfiguration
+        validators = []
         fields = [
             "id",
             "projectId",
@@ -42,8 +44,11 @@ class PrototypeConfigurationSerializer(serializers.ModelSerializer):
             )
         return value
 
+    @transaction.atomic
     def create(self, validated_data):
-        project = validated_data["project"]
+        project = Project.objects.select_for_update().get(
+            id=validated_data["project"].id
+        )
         latest_version = (
             PrototypeConfiguration.objects.filter(project=project)
             .order_by("-version")
@@ -52,6 +57,6 @@ class PrototypeConfigurationSerializer(serializers.ModelSerializer):
             or 0
         )
         return PrototypeConfiguration.objects.create(
-            **validated_data,
+            **{**validated_data, "project": project},
             version=latest_version + 1,
         )

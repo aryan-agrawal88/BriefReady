@@ -28,7 +28,15 @@ INTENT = re.compile(
     r"acceptance\s+criteria)\b",
     re.IGNORECASE,
 )
-NUMBER = re.compile(r"\b\d+(?:[,.]\d+)*\b")
+NUMBER = re.compile(r"\d+(?:[,.]\d+)*%?")
+CLAUSE_SEPARATOR = re.compile(
+    r"[;,\n.!?]|\b(?:but|however|although|except)\b",
+    re.IGNORECASE,
+)
+INTENT_SEPARATOR = re.compile(
+    r"[;.!?\n]|\b(?:but|however|although|except)\b",
+    re.IGNORECASE,
+)
 
 
 class CitationValidationError(ValueError):
@@ -100,6 +108,23 @@ def _resolve_evidence_source(project: Project, evidence: dict) -> tuple[str, str
     return source_text, expected_label
 
 
+def _context(
+    source_text: str,
+    start: int,
+    end: int,
+    separator: re.Pattern,
+) -> str:
+    context_start = 0
+    context_end = len(source_text)
+    for match in separator.finditer(source_text):
+        if match.end() <= start:
+            context_start = match.end()
+        elif match.start() >= end:
+            context_end = match.start()
+            break
+    return source_text[context_start:context_end]
+
+
 def validate_confirmed_citations(
     project: Project,
     statement: str,
@@ -148,13 +173,17 @@ def validate_confirmed_citations(
             raise CitationValidationError(
                 "Evidence quotation does not contain the claimed requirement."
             )
-        before = quotation[:anchor_index]
-        after = quotation[anchor_index + len(anchor) :]
+        anchor_start = python_start + anchor_index
+        anchor_end = anchor_start + len(anchor)
+        before = source_text[max(0, anchor_start - 60) : anchor_start]
+        after = source_text[anchor_end : min(len(source_text), anchor_end + 40)]
         if DENIAL_BEFORE.search(before) or DENIAL_AFTER.search(after):
             raise CitationValidationError(
                 "Negated requirements cannot be saved as confirmed."
             )
-        if UNCERTAINTY.search(quotation):
+        if UNCERTAINTY.search(
+            _context(source_text, python_start, python_end, CLAUSE_SEPARATOR)
+        ):
             raise CitationValidationError(
                 "Uncertain requirements cannot be saved as confirmed."
             )
@@ -168,7 +197,9 @@ def validate_confirmed_citations(
                 raise CitationValidationError(
                     "Requirement numbers must match the source quotation."
                 ) from exc
-        if not INTENT.search(quotation):
+        if not INTENT.search(
+            _context(source_text, python_start, python_end, INTENT_SEPARATOR)
+        ):
             raise CitationValidationError(
                 "The source citation does not explicitly request this requirement."
             )

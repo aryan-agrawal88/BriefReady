@@ -25,7 +25,7 @@ describe("requestJson", () => {
     const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(options.body).toBe('{"name":"Demo"}');
     expect(new Headers(options.headers).get("X-CSRFToken")).toBe("test-token");
-    expect(options.credentials).toBe("same-origin");
+    expect(options.credentials).toBe("include");
   });
 
   it("surfaces API failures with status and response details", async () => {

@@ -1,15 +1,18 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import type { Requirement, RequirementStatus } from "../../shared/contracts";
 import { analyzeWithGemini } from "../../shared/api/analysis";
 import { useWorkspaceStore } from "../../shared/state/workspaceStore";
 import { verifySuggestions } from "./engine/analyzeBrief";
 import type { BriefAnalysis } from "./engine/types";
-import { CitationShatter } from "./CitationShatter";
 
 const PaperBurnTransition = lazy(async () => {
   const module = await import("./PaperBurnTransition");
   return { default: module.PaperBurnTransition };
+});
+const CitationShatter = lazy(async () => {
+  const module = await import("./CitationShatter");
+  return { default: module.CitationShatter };
 });
 
 const samples = [
@@ -70,6 +73,7 @@ function SourcePreview({ text, range }: SourcePreviewProps) {
 }
 
 export function BriefAnalyzerWorkspace() {
+  const reducedMotion = useReducedMotion() ?? false;
   const sourceText = useWorkspaceStore((state) => state.sourceText);
   const setSourceText = useWorkspaceStore((state) => state.setSourceText);
   const analysisStatus = useWorkspaceStore((state) => state.analysisStatus);
@@ -343,64 +347,77 @@ export function BriefAnalyzerWorkspace() {
                           ? "accepted"
                           : undefined);
                       return (
-                        <CitationShatter
+                        <Suspense
                           key={requirement.id}
-                          decision={decision}
-                        >
-                          <motion.article
-                            className={`requirement-card requirement-card--${status}`}
-                            tabIndex={0}
-                            onMouseEnter={() =>
-                              selectRequirement(requirement.id)
-                            }
-                            onFocus={() => selectRequirement(requirement.id)}
-                            onClick={() => selectRequirement(requirement.id)}
-                            whileHover={{ y: -1 }}
-                            aria-label={`${title}: ${requirement.statement}`}
-                          >
-                            <div className="requirement-card__topline">
-                              <span className="requirement-card__category">
-                                {formatCategory(requirement.category)}
-                              </span>
-                              <span className="requirement-card__weight">
-                                weight {requirement.weight.toFixed(1)}
-                              </span>
-                            </div>
-                            <h4>{requirement.statement}</h4>
-                            {requirement.evidence.map((evidence) => (
-                              <blockquote
-                                className="evidence-quote"
-                                key={evidence.id}
-                              >
-                                <span>“{evidence.quotation}”</span>
-                                <cite>{evidence.sourceLabel}</cite>
-                              </blockquote>
-                            ))}
-                            <p className="requirement-card__explanation">
-                              {verification?.explanation ??
-                                requirement.explanation}
-                            </p>
-                            {requirement.conflictGroupId && (
-                              <p className="conflict-label">
-                                Conflicts with another statement in this message.
+                          fallback={
+                            <article
+                              className={`requirement-card requirement-card--${status}`}
+                            >
+                              <h4>{requirement.statement}</h4>
+                              <p className="requirement-card__explanation">
+                                {requirement.explanation}
                               </p>
-                            )}
-                            {clarificationByRequirementId.get(
-                              requirement.id,
-                            ) && (
-                              <div className="clarification-suggestion">
-                                <span>Clarification suggested</span>
-                                <p>
-                                  {
-                                    clarificationByRequirementId.get(
-                                      requirement.id,
-                                    )?.prompt
-                                  }
-                                </p>
+                            </article>
+                          }
+                        >
+                          <CitationShatter decision={decision}>
+                            <motion.article
+                              className={`requirement-card requirement-card--${status}`}
+                              tabIndex={0}
+                              onMouseEnter={() =>
+                                selectRequirement(requirement.id)
+                              }
+                              onFocus={() => selectRequirement(requirement.id)}
+                              onClick={() => selectRequirement(requirement.id)}
+                              whileHover={
+                                reducedMotion ? undefined : { y: -1 }
+                              }
+                              aria-label={`${title}: ${requirement.statement}`}
+                            >
+                              <div className="requirement-card__topline">
+                                <span className="requirement-card__category">
+                                  {formatCategory(requirement.category)}
+                                </span>
+                                <span className="requirement-card__weight">
+                                  weight {requirement.weight.toFixed(1)}
+                                </span>
                               </div>
-                            )}
-                          </motion.article>
-                        </CitationShatter>
+                              <h4>{requirement.statement}</h4>
+                              {requirement.evidence.map((evidence) => (
+                                <blockquote
+                                  className="evidence-quote"
+                                  key={evidence.id}
+                                >
+                                  <span>“{evidence.quotation}”</span>
+                                  <cite>{evidence.sourceLabel}</cite>
+                                </blockquote>
+                              ))}
+                              <p className="requirement-card__explanation">
+                                {verification?.explanation ??
+                                  requirement.explanation}
+                              </p>
+                              {requirement.conflictGroupId && (
+                                <p className="conflict-label">
+                                  Conflicts with another statement in this message.
+                                </p>
+                              )}
+                              {clarificationByRequirementId.get(
+                                requirement.id,
+                              ) && (
+                                <div className="clarification-suggestion">
+                                  <span>Clarification suggested</span>
+                                  <p>
+                                    {
+                                      clarificationByRequirementId.get(
+                                        requirement.id,
+                                      )?.prompt
+                                    }
+                                  </p>
+                                </div>
+                              )}
+                            </motion.article>
+                          </CitationShatter>
+                        </Suspense>
                       );
                     })}
                   </section>
@@ -411,6 +428,7 @@ export function BriefAnalyzerWorkspace() {
           <Suspense fallback={null}>
             <PaperBurnTransition
               active={isBurning}
+              complete={analysisStatus === "complete"}
               sourceText={sourceText}
               onComplete={onBurnComplete}
             />
