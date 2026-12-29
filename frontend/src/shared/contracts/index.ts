@@ -112,9 +112,12 @@ export interface ClarificationQuestion {
 export interface ClarificationAnswer {
   id: Identifier;
   questionId: Identifier;
+  requirementId?: Identifier;
   answer: string;
   sourceLabel: string;
   answeredAt: ISODateTime;
+  sourceType?: EvidenceSourceType;
+  resolutionStatus?: "resolved" | "undecided" | "skipped";
 }
 
 export interface ReadinessState {
@@ -124,6 +127,11 @@ export interface ReadinessState {
   unclearCount: number;
   missingCount: number;
   calculatedAt: ISODateTime;
+  blocks?: {
+    resolved: number;
+    unresolved: number;
+    neutral: number;
+  };
 }
 
 export interface Project {
