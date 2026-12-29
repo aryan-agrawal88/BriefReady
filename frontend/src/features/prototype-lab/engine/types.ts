@@ -6,7 +6,7 @@ export interface PrototypeComponentDefinition {
   label: string;
   categories: readonly RequirementCategory[];
   configSchema: z.ZodType;
-  matches: (requirement: ConfirmedRequirement) => boolean;
+  matches: (requirement: ConfirmedRequirement, sourceText: string) => boolean;
   renderHtml: (
     requirementIds: readonly string[],
     evidenceIds: readonly string[],

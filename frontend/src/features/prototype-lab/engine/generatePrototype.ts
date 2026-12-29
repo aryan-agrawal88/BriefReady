@@ -11,6 +11,7 @@ import type {
 
 export function mapConfirmedRequirements(
   requirements: readonly Requirement[],
+  sourceText = "",
 ): MappedPrototypeComponent[] {
   const confirmed = requirements.filter(
     (requirement): requirement is ConfirmedRequirement =>
@@ -22,7 +23,7 @@ export function mapConfirmedRequirements(
     const matches = confirmed.filter(
       (requirement) =>
         definition.categories.includes(requirement.category) &&
-        definition.matches(requirement),
+        definition.matches(requirement, sourceText),
     );
     if (!matches.length) return [];
     return [
@@ -37,6 +38,7 @@ export function mapConfirmedRequirements(
 
 export function selectPrototypeTemplate(
   requirements: readonly ConfirmedRequirement[],
+  sourceText = "",
   templateId?: PrototypeTemplateId,
 ): PrototypeTemplate {
   if (templateId) {
@@ -46,7 +48,7 @@ export function selectPrototypeTemplate(
     if (!selected) throw new Error("Unsupported prototype template.");
     return selected;
   }
-  return chooseTemplate(requirements);
+  return chooseTemplate(requirements, sourceText);
 }
 
 function escapeHtml(value: string): string {

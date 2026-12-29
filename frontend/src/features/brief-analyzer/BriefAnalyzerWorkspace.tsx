@@ -516,6 +516,7 @@ export function BriefAnalyzerWorkspace() {
                 ? clarifiedRequirements
                 : analysis.requirements
             }
+            sourceText={sourceText}
             selectedRequirementId={selectedRequirementId}
             onSelectRequirement={selectRequirement}
           />

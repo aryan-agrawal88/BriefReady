@@ -11,6 +11,35 @@ const safeIds = (ids: readonly string[]) =>
 const requirementText = (requirement: ConfirmedRequirement) =>
   `${requirement.statement} ${requirement.evidence.map((item) => item.quotation).join(" ")}`.toLowerCase();
 
+function sentenceForEvidence(
+  sourceText: string,
+  requirement: ConfirmedRequirement,
+): string {
+  const evidence = requirement.evidence.find(
+    (item) => {
+      const range = item.range;
+      return (
+        item.sourceType === "client_message" &&
+        range !== undefined &&
+        Number.isInteger(range.start) &&
+        Number.isInteger(range.end) &&
+        range.start >= 0 &&
+        range.end > range.start &&
+        range.end <= sourceText.length &&
+        sourceText.slice(range.start, range.end) === item.quotation
+      );
+    },
+  );
+  const range = evidence?.range;
+  if (!range) return "";
+
+  let start = range.start;
+  while (start > 0 && !/[.!?;\r\n]/.test(sourceText[start - 1])) start--;
+  let end = range.end;
+  while (end < sourceText.length && !/[.!?;\r\n]/.test(sourceText[end])) end++;
+  return sourceText.slice(start, end);
+}
+
 export const COMPONENT_REGISTRY: readonly PrototypeComponentDefinition[] = [
   {
     id: "homepage",
@@ -55,11 +84,13 @@ export const COMPONENT_REGISTRY: readonly PrototypeComponentDefinition[] = [
     label: "WhatsApp ordering",
     categories: ["integration", "feature"],
     configSchema: emptyConfig,
-    matches: (requirement) => {
+    matches: (requirement, sourceText) => {
       const text = requirementText(requirement);
       return ["integration", "feature"].includes(requirement.category) &&
         /\bwhats\s?app\b/i.test(text) &&
-        /\b(?:order|ordering|place an order)\b/i.test(text);
+        /\border(?:s|ed|ing)?\b/i.test(
+          sentenceForEvidence(sourceText, requirement),
+        );
     },
     renderHtml: (ids, evidenceIds) =>
       `<section id="whatsapp-ordering" class="section section--accent" data-requirements="${safeIds(ids)}" data-evidence="${safeIds(evidenceIds)}"><p class="sample-label">Demonstration interaction · opens WhatsApp</p><h2>Ready to order?</h2><p class="sample-copy">This sample action opens WhatsApp with a generic message. No order is sent from this prototype.</p><a class="button" href="https://wa.me/?text=Hello%2C%20I%27d%20like%20to%20place%20an%20order." target="_blank" rel="noopener noreferrer">Continue in WhatsApp</a></section>`,
@@ -138,10 +169,14 @@ export const PROTOTYPE_TEMPLATES: readonly PrototypeTemplate[] = [
   },
 ];
 
-export function chooseTemplate(requirements: readonly ConfirmedRequirement[]) {
-  const content = requirements
+export function chooseTemplate(
+  requirements: readonly ConfirmedRequirement[],
+  sourceText = "",
+) {
+  const confirmedContent = requirements
     .map((requirement) => requirementText(requirement))
     .join(" ");
+  const content = `${confirmedContent} ${sourceText.toLowerCase()}`;
   const id = /\bbakery\b/.test(content)
     ? "bakery"
     : /\b(?:restaurant|cafe|café)\b/.test(content)

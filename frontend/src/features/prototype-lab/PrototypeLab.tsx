@@ -19,6 +19,7 @@ type PreviewDevice = "desktop" | "tablet" | "mobile";
 
 interface PrototypeLabProps {
   requirements: readonly Requirement[];
+  sourceText: string;
   selectedRequirementId: string | null;
   onSelectRequirement: (requirementId: string | null) => void;
   projectId?: string;
@@ -34,13 +35,14 @@ function isPrototypeTemplateId(value: string): value is PrototypeTemplateId {
 
 export function PrototypeLab({
   requirements,
+  sourceText,
   selectedRequirementId,
   onSelectRequirement,
   projectId,
 }: PrototypeLabProps) {
   const mappedComponents = useMemo(
-    () => mapConfirmedRequirements(requirements),
-    [requirements],
+    () => mapConfirmedRequirements(requirements, sourceText),
+    [requirements, sourceText],
   );
   const confirmedRequirements = useMemo(
     () =>
@@ -52,6 +54,7 @@ export function PrototypeLab({
   const [templateId, setTemplateId] = useState<PrototypeTemplateId | null>(null);
   const template = selectPrototypeTemplate(
     confirmedRequirements,
+    sourceText,
     templateId ?? undefined,
   );
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(
@@ -184,7 +187,7 @@ export function PrototypeLab({
     <section className="prototype-lab" aria-labelledby="prototype-title">
       <header className="prototype-lab__header">
         <div>
-          <p className="eyebrow">03 / PROTOTYPE LAB</p>
+          <p className="eyebrow">04 / PROTOTYPE LAB</p>
           <h2 id="prototype-title">A preview built from confirmed requirements</h2>
           <p>
             Every included section links back to a confirmed requirement. Unclear
