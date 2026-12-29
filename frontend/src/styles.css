@@ -1,6 +1,13 @@
+@import "./features/auth/auth.css";
+@import "./shared/ui/ui.css";
+@import "./features/readiness-cube/readinessCube.css";
+@import "./features/landing/landing.css";
+@import "./features/workspace/workspace.css";
+@import "./features/discovery/discovery.css";
+
 :root {
-  color: #f8fafc;
-  background: #08090d;
+  color: var(--br-text);
+  background: var(--br-bg);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -8,17 +15,22 @@
   color-scheme: dark;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 12% 0%, rgba(139, 92, 246, 0.1), transparent 35rem),
-    #08090d;
+    radial-gradient(ellipse at 12% 0%, var(--br-accent-glow), transparent 35rem),
+    var(--br-bg);
+  color: var(--br-text);
 }
 
 button,
@@ -932,4 +944,106 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Light-theme harmony for Brief Analyzer & Prototype Lab */
+:root[data-theme="light"] .analyzer__subtitle,
+:root[data-theme="light"] .source-panel__meta,
+:root[data-theme="light"] .sample-list__label,
+:root[data-theme="light"] .empty-state p,
+:root[data-theme="light"] .requirement-card__explanation,
+:root[data-theme="light"] .requirement-card__category,
+:root[data-theme="light"] .requirement-card__weight,
+:root[data-theme="light"] .requirement-group__heading,
+:root[data-theme="light"] .source-preview__empty,
+:root[data-theme="light"] .gemini-pending-note {
+  color: #475569;
+}
+
+:root[data-theme="light"] .panel {
+  border-color: #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .privacy-badge,
+:root[data-theme="light"] .results-count {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #0e7490;
+}
+
+:root[data-theme="light"] .source-editor,
+:root[data-theme="light"] .source-preview {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .source-preview__text {
+  color: #334155;
+}
+
+:root[data-theme="light"] .button--quiet,
+:root[data-theme="light"] .sample-chip {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+}
+
+:root[data-theme="light"] .external-consent {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+}
+
+:root[data-theme="light"] .requirement-card {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+}
+
+:root[data-theme="light"] .requirement-card h4,
+:root[data-theme="light"] .requirement-group__heading h3 {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .evidence-quote {
+  color: #5b21b6;
+}
+
+:root[data-theme="light"] .inline-error {
+  color: #b91c1c;
+}
+
+:root[data-theme="light"] .prototype-lab {
+  border-color: #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .prototype-lab__header p,
+:root[data-theme="light"] .prototype-lab__settings > span,
+:root[data-theme="light"] .prototype-lab__share-note,
+:root[data-theme="light"] .prototype-lab__disclaimer,
+:root[data-theme="light"] .prototype-component small,
+:root[data-theme="light"] .prototype-lab__requirement-id,
+:root[data-theme="light"] .prototype-preview__empty p {
+  color: #475569;
+}
+
+:root[data-theme="light"] .prototype-lab__settings,
+:root[data-theme="light"] .prototype-lab__sidebar,
+:root[data-theme="light"] .prototype-preview__toolbar,
+:root[data-theme="light"] .prototype-preview__surface,
+:root[data-theme="light"] .prototype-lab__empty {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+}
+
+:root[data-theme="light"] .prototype-component,
+:root[data-theme="light"] .prototype-lab__evidence article,
+:root[data-theme="light"] .prototype-lab__settings select {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
 }

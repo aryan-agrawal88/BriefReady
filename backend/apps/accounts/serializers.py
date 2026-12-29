@@ -80,8 +80,28 @@ class RegistrationSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField(max_length=150)
+    username = serializers.CharField(max_length=254, trim_whitespace=True)
     password = serializers.CharField(
         write_only=True,
         trim_whitespace=False,
     )
+    remember_me = serializers.BooleanField(required=False, default=False)
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=254)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField(max_length=128)
+    token = serializers.CharField(max_length=256)
+    new_password = serializers.CharField(
+        write_only=True,
+        min_length=12,
+        max_length=128,
+        trim_whitespace=False,
+    )
+
+
+class AuthDetailResponseSerializer(serializers.Serializer):
+    detail = serializers.CharField()

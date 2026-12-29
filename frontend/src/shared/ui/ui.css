@@ -1,0 +1,291 @@
+/* ==========================================================================
+   BriefReady Shared Design System Primitives
+   Powered by --br-* variables defined in features/auth/auth.css
+   ========================================================================== */
+
+.br-page {
+  width: min(100% - 3rem, 1320px);
+  margin: 0 auto;
+  padding: 2.25rem 0 4rem;
+}
+
+.br-page--narrow {
+  width: min(100% - 3rem, 920px);
+}
+
+.br-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.br-page-header__copy h1 {
+  margin: 0.45rem 0 0;
+  color: var(--br-text);
+  font-family: var(--br-font-display);
+  font-size: clamp(1.85rem, 3.2vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.br-page-header__copy p {
+  max-width: 56ch;
+  margin: 0.6rem 0 0;
+  color: var(--br-muted);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.br-eyebrow {
+  margin: 0;
+  color: var(--br-accent);
+  font-family: var(--br-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Buttons */
+.br-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+  min-height: 2.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--br-radius-md);
+  font-family: var(--br-font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--br-transition),
+    border-color var(--br-transition),
+    color var(--br-transition),
+    transform var(--br-transition),
+    opacity var(--br-transition);
+}
+
+.br-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--br-focus-ring);
+}
+
+.br-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.br-btn--sm {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.72rem;
+  font-size: 0.78rem;
+}
+
+.br-btn--lg {
+  min-height: 2.9rem;
+  padding: 0.7rem 1.35rem;
+  font-size: 0.92rem;
+}
+
+.br-btn--primary {
+  background: var(--br-accent);
+  color: #ffffff;
+}
+
+.br-btn--primary:hover:not(:disabled) {
+  background: var(--br-accent-hover);
+  transform: translateY(-1px);
+}
+
+.br-btn--secondary {
+  border-color: var(--br-border-strong);
+  background: var(--br-surface);
+  color: var(--br-text);
+}
+
+.br-btn--secondary:hover:not(:disabled) {
+  border-color: var(--br-accent);
+  background: var(--br-accent-soft);
+}
+
+.br-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--br-text-secondary);
+}
+
+.br-btn--ghost:hover:not(:disabled) {
+  background: var(--br-surface);
+  color: var(--br-text);
+}
+
+.br-btn--danger {
+  border-color: color-mix(in srgb, var(--br-error) 35%, transparent);
+  background: var(--br-error-soft);
+  color: var(--br-error-text);
+}
+
+.br-btn--danger:hover:not(:disabled) {
+  border-color: var(--br-error);
+  background: var(--br-error);
+  color: #ffffff;
+}
+
+/* Badges */
+.br-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem 0.6rem;
+  border: 1px solid var(--br-border);
+  border-radius: 999px;
+  font-family: var(--br-font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.br-badge--neutral {
+  background: var(--br-bg-secondary);
+  color: var(--br-muted);
+}
+
+.br-badge--accent {
+  border-color: color-mix(in srgb, var(--br-accent) 32%, transparent);
+  background: var(--br-accent-soft);
+  color: var(--br-accent);
+}
+
+.br-badge--confirmed {
+  border-color: color-mix(in srgb, var(--br-success) 32%, transparent);
+  background: var(--br-success-soft);
+  color: var(--br-success);
+}
+
+.br-badge--unclear {
+  border-color: color-mix(in srgb, var(--br-warning) 35%, transparent);
+  background: var(--br-warning-soft);
+  color: var(--br-warning);
+}
+
+.br-badge--missing {
+  border-color: var(--br-border-strong);
+  background: var(--br-bg-secondary);
+  color: var(--br-muted);
+}
+
+.br-badge--cyan {
+  border-color: color-mix(in srgb, var(--br-secondary) 32%, transparent);
+  background: var(--br-secondary-soft);
+  color: var(--br-secondary);
+}
+
+/* Card */
+.br-card {
+  min-width: 0;
+  padding: 1.35rem;
+  border: 1px solid var(--br-border);
+  border-radius: var(--br-radius-lg);
+  background: var(--br-surface);
+  box-shadow: var(--br-shadow-sm);
+}
+
+.br-card--interactive {
+  transition:
+    border-color var(--br-transition),
+    transform var(--br-transition),
+    box-shadow var(--br-transition);
+}
+
+.br-card--interactive:hover {
+  border-color: color-mix(in srgb, var(--br-accent) 45%, var(--br-border));
+  transform: translateY(-1px);
+}
+
+/* Empty State */
+.br-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 3rem 1.5rem;
+  border: 1px dashed var(--br-border-strong);
+  border-radius: var(--br-radius-lg);
+  background: color-mix(in srgb, var(--br-bg-secondary) 70%, transparent);
+  text-align: center;
+}
+
+.br-empty__icon {
+  display: grid;
+  width: 2.9rem;
+  height: 2.9rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--br-accent) 35%, transparent);
+  border-radius: var(--br-radius-md);
+  background: var(--br-accent-soft);
+  color: var(--br-accent);
+  font-size: 1.2rem;
+}
+
+.br-empty h1,
+.br-empty h2,
+.br-empty h3 {
+  margin: 0.15rem 0 0;
+  color: var(--br-text);
+  font-family: var(--br-font-display);
+  font-size: 1.15rem;
+  letter-spacing: -0.025em;
+}
+
+.br-empty p {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--br-muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.br-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 640px) {
+  .br-page,
+  .br-page--narrow {
+    width: min(100% - 1.5rem, 100%);
+    padding: 1.5rem 0 3rem;
+  }
+
+  .br-card {
+    padding: 1.05rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .br-page,
+  .br-page--narrow {
+    width: min(100% - 1rem, 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-btn--primary:hover:not(:disabled),
+  .br-card--interactive:hover {
+    transform: none;
+  }
+}
