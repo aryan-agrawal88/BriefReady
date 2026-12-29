@@ -61,6 +61,7 @@ def extract_candidates(source_text: str) -> CandidateExtraction:
                 "mime_type": "application/json",
                 "schema": CandidateExtraction.model_json_schema(),
             },
+            store=False,
             timeout=settings.GEMINI_TIMEOUT_SECONDS,
         )
     except genai.errors.APIError as exc:

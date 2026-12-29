@@ -6,12 +6,14 @@ from apps.requirements.models import Requirement
 
 
 def evidence_for(source, start, end):
+    source_utf16 = source.source_text.encode("utf-16-le")
+    quotation = source_utf16[start * 2 : end * 2].decode("utf-16-le")
     return {
         "id": "evidence-1",
         "sourceType": "client_message",
         "sourceId": str(source.id),
         "sourceLabel": source.source_label,
-        "quotation": source.source_text[start:end],
+        "quotation": quotation,
         "range": {"start": start, "end": end},
         "recordedAt": "2026-01-01T00:00:00Z",
     }

@@ -411,6 +411,7 @@ export function BriefAnalyzerWorkspace() {
           <Suspense fallback={null}>
             <PaperBurnTransition
               active={isBurning}
+              complete={analysisStatus === "complete"}
               sourceText={sourceText}
               onComplete={onBurnComplete}
             />

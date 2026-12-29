@@ -28,7 +28,9 @@ describe("analyzeWithGemini", () => {
 
     await expect(
       analyzeWithGemini("I need login.", true),
-    ).resolves.toHaveLength(1);
+    ).resolves.toMatchObject({
+      candidates: [{ anchor: "login" }],
+    });
     const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(options.body).toBe(
       '{"sourceText":"I need login.","externalProcessingConsent":true}',

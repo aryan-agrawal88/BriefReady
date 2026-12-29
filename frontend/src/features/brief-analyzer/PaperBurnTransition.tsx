@@ -49,11 +49,12 @@ const fragmentShader = `
 `;
 
 interface BurnPlaneProps {
+  complete: boolean;
   onComplete: () => void;
   reducedMotion: boolean;
 }
 
-function BurnPlane({ onComplete, reducedMotion }: BurnPlaneProps) {
+function BurnPlane({ complete, onComplete, reducedMotion }: BurnPlaneProps) {
   const material = useRef<ShaderMaterial>(null);
   const { invalidate, viewport } = useThree();
   const uniforms = useMemo(
@@ -66,6 +67,7 @@ function BurnPlane({ onComplete, reducedMotion }: BurnPlaneProps) {
 
   useEffect(() => {
     if (!material.current) return;
+    if (!complete) return;
     if (reducedMotion) {
       uniforms.uProgress.value = 1;
       invalidate();
@@ -101,7 +103,7 @@ function BurnPlane({ onComplete, reducedMotion }: BurnPlaneProps) {
     return () => {
       timeline.kill();
     };
-  }, [invalidate, onComplete, reducedMotion, uniforms]);
+  }, [complete, invalidate, onComplete, reducedMotion, uniforms]);
 
   return (
     <mesh scale={[viewport.width, viewport.height, 1]}>
@@ -120,12 +122,14 @@ function BurnPlane({ onComplete, reducedMotion }: BurnPlaneProps) {
 
 interface PaperBurnTransitionProps {
   active: boolean;
+  complete: boolean;
   sourceText: string;
   onComplete: () => void;
 }
 
 export function PaperBurnTransition({
   active,
+  complete,
   sourceText,
   onComplete,
 }: PaperBurnTransitionProps) {
@@ -143,7 +147,11 @@ export function PaperBurnTransition({
         orthographic
         camera={{ position: [0, 0, 2], zoom: 1 }}
       >
-        <BurnPlane onComplete={onComplete} reducedMotion={reducedMotion} />
+        <BurnPlane
+          complete={complete}
+          onComplete={onComplete}
+          reducedMotion={reducedMotion}
+        />
       </Canvas>
       <p className="paper-burn__copy">
         {sourceText.trim().slice(0, 180)}

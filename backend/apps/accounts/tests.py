@@ -60,7 +60,6 @@ class AccountApiTests(APITestCase):
         )
         self.assertEqual(login_response.status_code, 200, login_response.data)
 
-        self.client.force_authenticate(user=None)
         me_response = self.client.get("/api/auth/me/")
         self.assertEqual(me_response.status_code, 200, me_response.data)
         self.assertEqual(me_response.data["username"], "session-user")

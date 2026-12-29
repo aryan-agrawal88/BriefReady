@@ -14,6 +14,7 @@ class PrototypeConfigurationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PrototypeConfiguration
+        validators = []
         fields = [
             "id",
             "projectId",
