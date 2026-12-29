@@ -20,9 +20,11 @@ with an exclusive end so they map to JavaScript `slice` and `indexOf`.
 
 ## Gemini and Citation Lock boundary
 
-1. The workspace requires consent for the exact message in the editor before
-   calling `POST /api/analysis/analyze/`.
-2. Django requires `externalProcessingConsent: true`, rate-limits the request,
+1. The deterministic browser analyzer is the default and does not send source
+   text over the network. The optional Gemini path is selected only after the
+   user explicitly opts in for the current editor message.
+2. The client calls `POST /api/analysis/analyze/` only in that opt-in path.
+   Django requires `externalProcessingConsent: true`, rate-limits the request,
    uses `GEMINI_API_KEY` from server environment configuration, and disables
    Gemini interaction storage for this extraction call.
 3. Gemini returns structured candidate records (`category`, `statement`,
@@ -36,12 +38,13 @@ with an exclusive end so they map to JavaScript `slice` and `indexOf`.
 
 No client module may contain the Gemini key or send a request directly to
 Google. Do not treat model output, model confidence, or generated offsets as
-evidence. The model's input is untrusted client text.
+evidence. The model's input is untrusted client text. A missing Gemini key
+does not disable local analysis.
 
 ## API routes
 
-- `POST /api/analysis/analyze/`: consented Gemini extraction; guest accessible
-  and throttled.
+- `POST /api/analysis/analyze/`: optional, explicitly consented Gemini
+  extraction; guest accessible and throttled. Local analysis does not use it.
 - `/api/auth/{csrf,register,login,logout,me,profile}/`: session authentication,
   CSRF-protected writes, and rate-limited registration/login.
 - `/api/projects/`: owner-scoped project CRUD and version history.
@@ -55,7 +58,7 @@ evidence. The model's input is untrusted client text.
 
 Persisted resources are owner-filtered in their viewsets. Frontend hiding is
 not authorization. Guest source text remains in browser state unless a user
-explicitly consents to Gemini processing or separately requests a cloud save.
+explicitly opts in to Gemini processing or separately requests a cloud save.
 
 ## Ownership boundaries
 

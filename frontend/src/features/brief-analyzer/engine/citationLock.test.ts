@@ -133,6 +133,21 @@ describe("deterministic requirement extraction", () => {
 });
 
 describe("Citation Lock verification", () => {
+  it("passes all four checks for a directly supported requirement", () => {
+    const result = analyzeBrief("I need login.");
+    const verification = result.verifications.find((item) =>
+      item.requirementId.includes("feature-login"),
+    );
+
+    expect(verification?.decision).toBe("accepted");
+    expect(verification?.checks).toEqual({
+      sourceQuotation: expect.objectContaining({ passed: true }),
+      numericalConsistency: expect.objectContaining({ passed: true }),
+      negation: expect.objectContaining({ passed: true }),
+      uncertainty: expect.objectContaining({ passed: true }),
+    });
+  });
+
   it("rejects numerical mismatches", () => {
     const sourceText = "I need 5 pages.";
     const candidate: RequirementCandidate = {
@@ -181,5 +196,38 @@ describe("Citation Lock verification", () => {
     );
 
     expect(featureCandidates).toHaveLength(0);
+  });
+
+  it("does not confirm a not-yet-present asset as a requirement", () => {
+    const result = analyzeBrief("We don't have a logo yet.");
+    const logo = result.requirements.find(
+      (item) => item.category === "deliverable",
+    );
+    const verification = result.verifications.find(
+      (item) => item.requirementId.includes("deliverable"),
+    );
+
+    expect(logo?.status).toBe("unclear");
+    expect(verification?.checks.negation.passed).toBe(false);
+    expect(verification?.checks.uncertainty.passed).toBe(false);
+  });
+
+  it("uses UTF-16 source ranges after supplementary Unicode characters", () => {
+    const source = "😀 I need login.";
+    const result = analyzeBrief(source);
+    const login = result.requirements.find(
+      (item) => item.category === "authentication",
+    );
+
+    expect(login?.evidence[0]).toMatchObject({
+      quotation: "login",
+      range: { start: 10, end: 15 },
+    });
+    expect(
+      source.slice(
+        login?.evidence[0]?.range?.start,
+        login?.evidence[0]?.range?.end,
+      ),
+    ).toBe("login");
   });
 });

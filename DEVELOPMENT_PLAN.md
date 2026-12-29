@@ -8,10 +8,12 @@
 - **Exit criteria:** contracts represent evidence provenance and source ranges;
   architecture docs are reviewable; no existing work is overwritten.
 
-## Milestone 2 — Gemini extraction and Citation Lock
+## Milestone 2 — Local analyzer, Citation Lock, optional Gemini
 
-- Add a server-side Gemini integration that returns typed candidate
-  requirements only after explicit, per-message external-processing consent.
+- Run deterministic browser extraction by default, without network access or a
+  Gemini API key.
+- Offer Gemini as an optional server-side candidate extractor only after
+  explicit, per-message external-processing consent.
 - Keep the API key server-side; never send source text without consent.
 - Verify every model candidate against the original source using quotation,
   numerical consistency, negation, and uncertainty checks.
@@ -19,9 +21,9 @@
   answers.
 - Add tests for positive/negative/conflicting/ambiguous/numeric/unsupported
   cases.
-- **Exit criteria:** unsupported model claims cannot be confirmed and exact
-  spans resolve to their source text; missing credentials/provider failures are
-  surfaced explicitly.
+- **Exit criteria:** unsupported claims cannot be confirmed and exact spans
+  resolve to their source text; local analysis works without credentials, while
+  missing Gemini credentials/provider failures are surfaced explicitly.
 
 ## Milestone 3 — Analyzer workspace and motion
 
