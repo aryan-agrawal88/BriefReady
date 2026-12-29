@@ -5,6 +5,8 @@ import { analyzeWithGemini } from "../../shared/api/analysis";
 import { useWorkspaceStore } from "../../shared/state/workspaceStore";
 import { verifySuggestions } from "./engine/analyzeBrief";
 import type { BriefAnalysis } from "./engine/types";
+import { ClarificationStudio } from "../clarifications/ClarificationStudio";
+import { ParticleTextLoader } from "../clarifications/ParticleTextLoader";
 
 const PaperBurnTransition = lazy(async () => {
   const module = await import("./PaperBurnTransition");
@@ -435,6 +437,16 @@ export function BriefAnalyzerWorkspace() {
           </Suspense>
         </section>
       </div>
+      {analysis && (
+        <ClarificationStudio
+          projectId={sourceText.slice(0, 64) || "guest-project"}
+          requirements={analysis.requirements}
+        />
+      )}
+      <ParticleTextLoader
+        active={analysisStatus === "analyzing"}
+        status="Analyzing requirements"
+      />
     </main>
   );
 }
