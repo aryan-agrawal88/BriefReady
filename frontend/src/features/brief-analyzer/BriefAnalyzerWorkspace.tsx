@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { Requirement, RequirementStatus } from "../../shared/contracts";
 import { useWorkspaceStore } from "../../shared/state/workspaceStore";
-import { analyzeWithOptionalGemini } from "./analyzeWithOptionalGemini";
+import { geminiFallbackMessage } from "./analyzeWithOptionalGemini";
+import { analyzeProgressively } from "./analyzeProgressively";
 import type { BriefAnalysis } from "./engine/types";
 import { ClarificationStudio } from "../clarifications/ClarificationStudio";
 import { ParticleTextLoader } from "../clarifications/ParticleTextLoader";
@@ -101,10 +102,12 @@ export function BriefAnalyzerWorkspace() {
   );
   const [analysis, setAnalysis] = useState<BriefAnalysis | null>(null);
   const [isBurning, setIsBurning] = useState(false);
+  const [isGeminiChecking, setIsGeminiChecking] = useState(false);
   const [externalProcessingConsent, setExternalProcessingConsent] =
     useState(false);
   const [clipboardError, setClipboardError] = useState("");
   const [analysisError, setAnalysisError] = useState("");
+  const analysisRunId = useRef(0);
 
   const verificationById = useMemo(
     () =>
@@ -137,6 +140,8 @@ export function BriefAnalyzerWorkspace() {
       setAnalysis(null);
       setAnalysisError("");
       setIsBurning(false);
+      setIsGeminiChecking(false);
+      analysisRunId.current += 1;
       setExternalProcessingConsent(false);
       selectRequirement(null);
     },
@@ -158,22 +163,68 @@ export function BriefAnalyzerWorkspace() {
 
   const runAnalysis = async () => {
     if (!sourceText.trim()) return;
+    const runId = ++analysisRunId.current;
+    const sourceSnapshot = sourceText;
+    const clarificationProjectIdSnapshot = clarificationProjectId;
     setAnalysisError("");
+    setIsGeminiChecking(false);
     setAnalysisStatus("analyzing");
     setIsBurning(true);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
     try {
-      const outcome = await analyzeWithOptionalGemini(
-        sourceText,
+      const outcome = await analyzeProgressively(
+        sourceSnapshot,
         externalProcessingConsent,
       );
-      setAnalysis(outcome.analysis);
-      setAnalysisError(outcome.fallbackMessage ?? "");
+      const isCurrentRun = () =>
+        analysisRunId.current === runId &&
+        useWorkspaceStore.getState().sourceText === sourceSnapshot;
+      if (!isCurrentRun()) return;
+
+      setAnalysis(outcome.initial.analysis);
+      setAnalysisError(outcome.initial.fallbackMessage ?? "");
+      setIsGeminiChecking(Boolean(outcome.later));
       setAnalysisStatus("complete");
+
+      if (outcome.later) {
+        void outcome.later
+          .then((laterOutcome) => {
+            if (!isCurrentRun()) return;
+            setIsGeminiChecking(false);
+            if (laterOutcome.fallbackMessage) {
+              setAnalysisError(laterOutcome.fallbackMessage);
+              return;
+            }
+
+            const clarificationState = useClarificationStore.getState();
+            const hasAnsweredClarification =
+              clarificationState.projectId ===
+                clarificationProjectIdSnapshot &&
+              clarificationState.answers.some(
+                (answer) => answer.resolutionStatus !== "skipped",
+              );
+            if (hasAnsweredClarification) return;
+
+            setAnalysis(laterOutcome.analysis);
+            setAnalysisError("");
+          })
+          .catch((error: unknown) => {
+            if (!isCurrentRun()) return;
+            setIsGeminiChecking(false);
+            setAnalysisError(geminiFallbackMessage(error));
+          });
+      }
     } catch (error) {
+      if (
+        analysisRunId.current !== runId ||
+        useWorkspaceStore.getState().sourceText !== sourceSnapshot
+      ) {
+        return;
+      }
       setAnalysisStatus("error");
       setIsBurning(false);
+      setIsGeminiChecking(false);
       setAnalysisError(
         error instanceof Error
           ? `Analysis failed: ${error.message}`
@@ -307,6 +358,11 @@ export function BriefAnalyzerWorkspace() {
               </span>
             )}
           </div>
+          {isGeminiChecking && (
+            <p className="gemini-pending-note" role="status">
+              Showing local results. Gemini is still checking...
+            </p>
+          )}
           <div className="results-content">
             {!analysis && (
               <div className="empty-state">

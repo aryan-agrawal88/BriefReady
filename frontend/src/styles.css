@@ -575,6 +575,12 @@ button {
   padding-right: 0.25rem;
 }
 
+.gemini-pending-note {
+  margin: -0.5rem 0 0.9rem;
+  color: #9299a7;
+  font-size: 0.74rem;
+}
+
 .empty-state {
   display: grid;
   min-height: 22rem;

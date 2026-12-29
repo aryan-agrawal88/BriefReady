@@ -9,7 +9,7 @@ export interface AnalysisOutcome {
   fallbackMessage?: string;
 }
 
-function fallbackMessage(error: unknown): string {
+export function geminiFallbackMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 504) {
       return "Gemini timed out. Showing deterministic local analysis instead.";
@@ -41,7 +41,7 @@ export async function analyzeWithOptionalGemini(
   } catch (error) {
     return {
       analysis: analyzeBrief(sourceText),
-      fallbackMessage: fallbackMessage(error),
+      fallbackMessage: geminiFallbackMessage(error),
     };
   }
 
