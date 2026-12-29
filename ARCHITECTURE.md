@@ -107,9 +107,13 @@ converted into successful empty results.
   produces data for the other modules and does not infer a readiness score or
   generate a prototype.
 
-The feature category registry should be populated from the team's project plan.
-Until that source is available, categories remain extensible instead of
-inventing the requested 22 category names.
+The master prompt explicitly names 12 broad requirement categories: project
+type, deliverables, pages, features, design preferences, budget, deadline,
+content responsibility, payment requirements, authentication requirements,
+integrations, and acceptance criteria. The same prompt references 22 feature
+categories from a project plan but does not enumerate them, and no separate
+project plan is present in the worktree. The registry implements only the
+named broad categories; do not infer 22 categories from individual rules.
 
 ## Security and privacy
 

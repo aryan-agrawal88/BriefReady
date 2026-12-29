@@ -106,6 +106,7 @@ export interface ClarificationQuestion {
   prompt: string;
   reason: string;
   status: "open" | "answered" | "dismissed";
+  answers?: ClarificationAnswer[];
   createdAt: ISODateTime;
 }
 
@@ -156,10 +157,7 @@ export interface ProjectSource {
   createdAt: ISODateTime;
 }
 
-export interface PrototypeConfiguration {
-  id: Identifier;
-  projectId: Identifier;
-  version: number;
+export interface PrototypeConfigurationData {
   pages: Array<{
     id: Identifier;
     name: string;
@@ -171,6 +169,13 @@ export interface PrototypeConfiguration {
     tokens?: Record<string, string>;
   };
   metadata?: Record<string, unknown>;
+}
+
+export interface PrototypeConfiguration {
+  id: Identifier;
+  projectId: Identifier;
+  version: number;
+  configuration: PrototypeConfigurationData;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }

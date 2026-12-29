@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 
 from apps.projects.models import Project, ProjectSource, ProjectVersion
 
@@ -29,7 +30,7 @@ class ProjectSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
-    source = serializers.SerializerMethodField()
+    source = serializers.SerializerMethodField(allow_null=True)
     createdAt = serializers.DateTimeField(source="created_at", read_only=True)
     updatedAt = serializers.DateTimeField(source="updated_at", read_only=True)
     cloudSyncConsentedAt = serializers.DateTimeField(
@@ -60,6 +61,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             "updatedAt",
         ]
 
+    @extend_schema_field(ProjectSourceSerializer)
     def get_source(self, project):
         if project.current_source_id is None:
             return None

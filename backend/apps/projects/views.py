@@ -2,11 +2,20 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema, extend_schema_view
 
+from config.openapi import UUID_PATH_ID
 from apps.projects.models import Project
 from apps.projects.serializers import ProjectSerializer, ProjectVersionSerializer
 
 
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[UUID_PATH_ID]),
+    update=extend_schema(parameters=[UUID_PATH_ID]),
+    partial_update=extend_schema(parameters=[UUID_PATH_ID]),
+    destroy=extend_schema(parameters=[UUID_PATH_ID]),
+    versions=extend_schema(parameters=[UUID_PATH_ID]),
+)
 class ProjectViewSet(viewsets.ModelViewSet):
     serializer_class = ProjectSerializer
     permission_classes = [IsAuthenticated]

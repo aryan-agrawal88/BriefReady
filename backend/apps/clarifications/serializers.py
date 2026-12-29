@@ -6,6 +6,11 @@ from apps.projects.models import Project
 from apps.requirements.models import Requirement
 
 
+class ClarificationAnswerCreateSerializer(serializers.Serializer):
+    answer = serializers.CharField()
+    sourceLabel = serializers.CharField(max_length=160)
+
+
 class ClarificationAnswerSerializer(serializers.ModelSerializer):
     questionId = serializers.PrimaryKeyRelatedField(
         source="question",
