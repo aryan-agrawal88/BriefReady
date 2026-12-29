@@ -1,0 +1,140 @@
+import type { RequirementCategory } from "../../../shared/contracts";
+import type { AnalyzerRule } from "./types";
+
+const rule = (
+  id: string,
+  category: RequirementCategory,
+  weight: number,
+  pattern: RegExp,
+  describe: (match: RegExpExecArray) => string = (match) => match[0],
+): AnalyzerRule => ({ id, category, weight, pattern, describe });
+
+export const SUPPORTED_CATEGORIES: RequirementCategory[] = [
+  "project_type",
+  "deliverable",
+  "page",
+  "feature",
+  "design_preference",
+  "budget",
+  "deadline",
+  "content_responsibility",
+  "payment",
+  "authentication",
+  "integration",
+  "acceptance_criteria",
+];
+
+export const DEFAULT_RULES: AnalyzerRule[] = [
+  rule(
+    "project-type",
+    "project_type",
+    1.5,
+    /\b(?:website|web\s+site|web\s+app|mobile\s+app|landing\s+page|e-?commerce\s+(?:site|store)|desktop\s+app)\b/gi,
+    (match) => `Project type: ${match[0]}`,
+  ),
+  rule(
+    "deliverable",
+    "deliverable",
+    1.2,
+    /\b(?:website|landing\s+page|wireframes?|mockups?|prototype|source\s+code|logo|brand\s+kit|mobile\s+app)\b/gi,
+    (match) => `Deliverable: ${match[0]}`,
+  ),
+  rule(
+    "page-count",
+    "page",
+    1.2,
+    /\b\d+(?:\.\d+)?\s+(?:[\w-]+\s+){0,2}pages?\b/gi,
+    (match) => `Page count: ${match[0]}`,
+  ),
+  rule(
+    "page-name",
+    "page",
+    1,
+    /\b(?:home(?:\s?page)?|about|contact|pricing|services|portfolio|gallery|faq)\s+page\b/gi,
+    (match) => `Page: ${match[0]}`,
+  ),
+  rule(
+    "feature-login",
+    "authentication",
+    1.3,
+    /\b(?:log[- ]?in|sign[- ]?in|sign[- ]?up|authentication|user\s+accounts?)\b/gi,
+    (match) => `Authentication: ${match[0]}`,
+  ),
+  rule(
+    "feature-gallery",
+    "feature",
+    1,
+    /\b(?:photo\s+gallery|image\s+gallery|gallery)\b/gi,
+    (match) => `Feature: ${match[0]}`,
+  ),
+  rule(
+    "feature-search",
+    "feature",
+    1,
+    /\b(?:search|filtering|filters)\b/gi,
+    (match) => `Feature: ${match[0]}`,
+  ),
+  rule(
+    "feature-booking",
+    "feature",
+    1.2,
+    /\b(?:booking|appointment\s+booking|reservation)\b/gi,
+    (match) => `Feature: ${match[0]}`,
+  ),
+  rule(
+    "feature-notifications",
+    "feature",
+    1,
+    /\b(?:notifications?|email\s+alerts?)\b/gi,
+    (match) => `Feature: ${match[0]}`,
+  ),
+  rule(
+    "design-preference",
+    "design_preference",
+    0.8,
+    /\b(?:dark\s+mode|light\s+mode|minimal(?:ist)?|modern|clean|colorful|accessible|responsive\s+design)\b/gi,
+    (match) => `Design preference: ${match[0]}`,
+  ),
+  rule(
+    "budget",
+    "budget",
+    1.3,
+    /(?:[$€£₹]\s?\d[\d,.]*(?:\s?(?:k|thousand|million))?|\b\d[\d,.]*\s?(?:USD|INR|EUR|GBP)\b|\b(?:budget|spend|cost\s+limit)\b)/gi,
+    (match) => `Budget: ${match[0]}`,
+  ),
+  rule(
+    "deadline",
+    "deadline",
+    1.3,
+    /\b(?:by|before|within)\s+(?:\d+\s+(?:days?|weeks?|months?)|[\w/-]+(?:\s+\d{1,4})?)|\b(?:deadline|due\s+date|ASAP|soon)\b/gi,
+    (match) => `Deadline: ${match[0]}`,
+  ),
+  rule(
+    "content-responsibility",
+    "content_responsibility",
+    0.8,
+    /\b(?:(?:I|we|you|client)\s+(?:will\s+)?(?:provide|write|create|supply)|content|copy|text)\b/gi,
+    (match) => `Content responsibility: ${match[0]}`,
+  ),
+  rule(
+    "payment",
+    "payment",
+    1.2,
+    /\b(?:payment(?:s)?|checkout|online\s+pay(?:ment)?s?|stripe|paypal)\b/gi,
+    (match) => `Payment: ${match[0]}`,
+  ),
+  rule(
+    "integration",
+    "integration",
+    1.1,
+    /\b(?:integrat(?:e|ion|ions|ing)|API|Google\s+Maps|WhatsApp|Stripe|PayPal)\b/gi,
+    (match) => `Integration: ${match[0]}`,
+  ),
+  rule(
+    "acceptance-criteria",
+    "acceptance_criteria",
+    1,
+    /\b(?:acceptance\s+criteria|must\s+work|works?\s+on\s+mobile|responsive|load\s+in\s+\d+\s+seconds?)\b/gi,
+    (match) => `Acceptance criteria: ${match[0]}`,
+  ),
+];
