@@ -47,9 +47,10 @@ class GeminiSchemaTests(APITestCase):
 
         self.assertNotIn("$defs", schema)
         self.assertNotIn("$ref", str(schema))
+        self.assertEqual(schema["required"], ["candidates"])
         self.assertEqual(
-            schema["properties"]["candidates"]["items"]["additionalProperties"],
-            False,
+            schema["properties"]["candidates"]["items"]["required"],
+            ["category", "statement", "anchor", "quotation", "weight"],
         )
 
     @override_settings(GEMINI_API_KEY="")

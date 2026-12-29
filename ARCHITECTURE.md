@@ -69,7 +69,7 @@ quotations; the browser resolves quotation offsets and Citation Lock assigns
 the decision and evidence trace. Gemini cannot bypass verification.
 
 The Gemini key exists only in backend environment configuration. A request
-without affirmative `external_processing_consent` is rejected. Consent is
+without affirmative `externalProcessingConsent` is rejected. Consent is
 specific to each submitted message and does not imply project synchronization
 or storage. Gemini requests are stateless and set `store=false`. The UI clearly
 states that the message will be sent to Google for analysis.

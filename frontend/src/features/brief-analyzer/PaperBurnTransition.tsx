@@ -142,6 +142,7 @@ export function PaperBurnTransition({
       <Canvas
         className="paper-burn__canvas"
         dpr={[1, 1.5]}
+        fallback={<div className="paper-burn__fallback" />}
         gl={{ alpha: true, antialias: false }}
         frameloop="demand"
         orthographic
