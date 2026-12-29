@@ -1,4 +1,5 @@
 import type {
+  ClarificationQuestion,
   RequirementCategory,
   Requirement,
   VerificationResult,
@@ -33,4 +34,5 @@ export interface BriefAnalysis {
   sourceId: string;
   requirements: Requirement[];
   verifications: VerificationResult[];
+  clarificationQuestions: ClarificationQuestion[];
 }

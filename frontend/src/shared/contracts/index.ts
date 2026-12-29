@@ -75,7 +75,6 @@ export interface VerificationCheck {
 
 export interface VerificationChecks {
   sourceQuotation: VerificationCheck;
-  requirementIntent: VerificationCheck;
   numericalConsistency: VerificationCheck;
   negation: VerificationCheck;
   uncertainty: VerificationCheck;
@@ -92,7 +91,7 @@ export interface VerificationResult {
 
 export interface ClarificationQuestion {
   id: Identifier;
-  projectId: Identifier;
+  projectId?: Identifier;
   requirementId?: Identifier;
   prompt: string;
   reason: string;

@@ -40,6 +40,21 @@ describe("deterministic requirement extraction", () => {
 
     expect(verification?.decision).toBe("unclear");
     expect(verification?.checks.uncertainty.passed).toBe(false);
+    expect(analysis.clarificationQuestions).toHaveLength(1);
+  });
+
+  it("does not turn a bare mention into a confirmed requirement", () => {
+    const analysis = analyzeBrief("The login is available in the reference site.");
+    const verification = analysis.verifications.find((item) =>
+      item.requirementId.includes("feature-login"),
+    );
+
+    expect(verification?.decision).toBe("unclear");
+    expect(
+      analysis.requirements.find(
+        (item) => item.id === verification?.requirementId,
+      )?.status,
+    ).toBe("unclear");
   });
 
   it("isolates negation from a separate positive clause", () => {
@@ -58,6 +73,29 @@ describe("deterministic requirement extraction", () => {
     expect(gallery?.evidence[0]?.quotation).toBe("photo gallery");
   });
 
+  it("carries explicit request intent across a coordinated list", () => {
+    const analysis = analyzeBrief(
+      "I need a website with a home page, menu, and photo gallery.",
+    );
+    const gallery = analysis.requirements.find(
+      (item) => item.category === "feature",
+    );
+
+    expect(gallery?.status).toBe("confirmed");
+    expect(gallery?.evidence[0]?.quotation).toBe("photo gallery");
+  });
+
+  it("keeps punctuation-bearing numeric citations exact", () => {
+    const analysis = analyzeBrief("Budget is $1,200.");
+    const budget = analysis.requirements.find(
+      (item) => item.category === "budget",
+    );
+
+    expect(budget?.status).toBe("confirmed");
+    expect(budget?.statement).toBe("Budget: $1,200");
+    expect(budget?.evidence[0]?.quotation).toBe("Budget is $1,200");
+  });
+
   it("marks opposite statements about the same feature as a conflict", () => {
     const analysis = analyzeBrief("I need login. I don't need login.");
     const loginRequirements = analysis.requirements.filter(
@@ -71,6 +109,7 @@ describe("deterministic requirement extraction", () => {
     expect(
       loginRequirements.every((item) => Boolean(item.conflictGroupId)),
     ).toBe(true);
+    expect(analysis.clarificationQuestions).toHaveLength(1);
   });
 
   it("preserves clarification source labels on their own evidence", () => {

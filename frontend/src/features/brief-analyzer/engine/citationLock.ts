@@ -8,8 +8,9 @@ import type {
 import type { RequirementCandidate, VerifiedCandidate } from "./types";
 
 const denialBeforeTerm =
-  /\b(?:no|not|never|don't need|do not need|doesn't need|does not need|don't want|do not want|isn't required|is not required|without)\s+(?:[\w-]+\s+){0,2}$/i;
-const denialAfterTerm = /^\s+(?:is\s+)?(?:not required|not needed|unnecessary)\b/i;
+  /\b(?:no|not|never|don't need|do not need|doesn't need|does not need|don't want|do not want|don't like|do not like|doesn't like|does not like|shouldn't|should not|not required|not needed|not necessary|do not require|does not require|don't require|without)\s+(?:[\w-]+\s+){0,2}$/i;
+const denialAfterTerm =
+  /^\s+(?:(?:is\s+)?(?:not required|not needed|unnecessary)|isn't required|isn't needed)\b/i;
 const absenceBeforeTerm =
   /\b(?:don't have|do not have|doesn't have|does not have|haven't got|hasn't got)\s+(?:[\w-]+\s+){0,2}$/i;
 const uncertaintyPattern =
@@ -40,14 +41,45 @@ function findClause(sourceText: string, range: RequirementCandidate["range"]): s
   return sourceText.slice(start, end);
 }
 
+function findIntentContext(
+  sourceText: string,
+  range: RequirementCandidate["range"],
+): string {
+  const separators = /[;.!?\n]|\b(?:but|however|although|except)\b/gi;
+  let start = 0;
+  let end = sourceText.length;
+  let match: RegExpExecArray | null;
+  while ((match = separators.exec(sourceText)) !== null) {
+    const boundaryStart = match.index;
+    const boundaryEnd = boundaryStart + match[0].length;
+    if (boundaryEnd <= range.start) {
+      start = boundaryEnd;
+    } else if (boundaryStart >= range.end) {
+      end = boundaryStart;
+      break;
+    }
+  }
+  return sourceText.slice(start, end);
+}
+
 function hasNumbers(text: string): string[] {
   return text.match(numberPattern) ?? [];
 }
 
 function includesWholeAnchor(quotation: string, anchor: string): boolean {
   if (!anchor.trim()) return false;
-  const escaped = anchor.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`\\b${escaped}\\b`, "i").test(quotation);
+  const normalizedAnchor = anchor.trim().toLowerCase();
+  const normalizedQuotation = quotation.toLowerCase();
+  let index = normalizedQuotation.indexOf(normalizedAnchor);
+  while (index >= 0) {
+    const before = quotation[index - 1] ?? "";
+    const after = quotation[index + anchor.trim().length] ?? "";
+    const isWordCharacter = (character: string) =>
+      /[\p{L}\p{N}_]/u.test(character);
+    if (!isWordCharacter(before) && !isWordCharacter(after)) return true;
+    index = normalizedQuotation.indexOf(normalizedAnchor, index + 1);
+  }
+  return false;
 }
 
 export function verifyCandidate(
@@ -79,19 +111,18 @@ export function verifyCandidate(
   );
 
   const clause = findClause(sourceText, candidate.range);
-  const hasRequirementIntent = requirementIntentPattern.test(clause);
-  const requirementIntent = check(
-    hasRequirementIntent,
-    hasRequirementIntent
-      ? "The supporting clause expresses a request, constraint, or stated preference."
-      : "The source mentions this subject without clearly requesting or specifying it.",
-  );
+  const intentContext = findIntentContext(sourceText, candidate.range);
+  const hasRequirementIntent = requirementIntentPattern.test(intentContext);
 
   const claimNumbers = hasNumbers(candidate.statement);
   const quoteNumbers = hasNumbers(candidate.quotation);
-  const numbersMatch = claimNumbers.every((number) =>
-    quoteNumbers.includes(number),
-  );
+  let nextQuoteNumber = 0;
+  const numbersMatch = claimNumbers.every((number) => {
+    const index = quoteNumbers.indexOf(number, nextQuoteNumber);
+    if (index < 0) return false;
+    nextQuoteNumber = index + 1;
+    return true;
+  });
   const numericalConsistency = check(
     numbersMatch,
     numbersMatch
@@ -124,7 +155,7 @@ export function verifyCandidate(
   let decision: VerificationResult["decision"] = "accepted";
   if (!sourceQuotation.passed || !numericalConsistency.passed || denied) {
     decision = "rejected";
-  } else if (!requirementIntent.passed || !negation.passed || !uncertainty.passed) {
+  } else if (!hasRequirementIntent || !negation.passed || !uncertainty.passed) {
     decision = "unclear";
   }
 
@@ -143,7 +174,6 @@ export function verifyCandidate(
     : [];
   const checks = {
     sourceQuotation,
-    requirementIntent,
     numericalConsistency,
     negation,
     uncertainty,
@@ -162,7 +192,9 @@ export function verifyCandidate(
             .filter(Boolean)
             .join(" ")
         : [
-            !requirementIntent.passed ? requirementIntent.explanation : "",
+            !hasRequirementIntent
+              ? "The source mentions this subject without clearly requesting or specifying it."
+              : "",
             !negation.passed ? negation.explanation : "",
             !uncertainty.passed ? uncertainty.explanation : "",
           ]

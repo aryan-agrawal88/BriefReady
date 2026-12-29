@@ -453,6 +453,28 @@ button {
   color: #fbbf24;
 }
 
+.clarification-suggestion {
+  margin-top: 0.7rem;
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  background: rgba(120, 84, 11, 0.1);
+}
+
+.clarification-suggestion span {
+  color: #fbbf24;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+}
+
+.clarification-suggestion p {
+  margin: 0.3rem 0 0;
+  color: #e8d6a5;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
 .citation-shatter {
   position: relative;
 }

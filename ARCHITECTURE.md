@@ -2,13 +2,16 @@
 
 ## Product and invariants
 
-BriefReady turns client communications into traceable project requirements. The
-analyzer is deterministic and local-first: source text stays in the browser
-unless a user explicitly chooses cloud synchronization.
+BriefReady turns client communications into traceable project requirements.
+Gemini performs candidate extraction only after a user explicitly consents to
+send that message for external processing. Citation Lock remains deterministic
+and authoritative: model output is untrusted until checked against the exact
+source text.
 
 The following invariants apply across the application:
 
-1. A requirement is confirmed only when it has verified evidence.
+1. A requirement is confirmed only when Citation Lock verifies its evidence;
+   Gemini output alone is never confirmation.
 2. Client-message offsets refer to the exact, unmodified source string and use
    zero-based, half-open ranges (`start` inclusive, `end` exclusive).
 3. Clarification evidence is attributed to its answer and never presented as
@@ -43,10 +46,11 @@ backend/
 docs/                    Team integration and operational documentation
 ```
 
-The browser owns deterministic analysis and unsaved guest sessions. Django owns
-accounts and explicitly synchronized records. PostgreSQL is the production
-database; SQLite is for local development and tests. The backend must enforce
-ownership at the queryset/object-permission boundary, not only in the UI.
+The browser owns the source editor, consent state, Citation Lock, and unsaved
+guest session. Django brokers consented Gemini requests and owns accounts and
+explicitly synchronized records. PostgreSQL is the production database; SQLite
+is for local development and tests. The backend must enforce ownership at the
+queryset/object-permission boundary, not only in the UI.
 
 ## Module contracts
 
@@ -58,11 +62,17 @@ implemented.
 
 ### Brief analysis
 
-`features/brief-analyzer` owns source editing, deterministic rule execution,
-Citation Lock verification, highlighting, and requirement inspection. Analyzer
-rules return candidate claims with source ranges; Citation Lock alone assigns
-the verification decision and evidence trace. Rule registries are extensible,
-but a registry entry cannot bypass verification.
+`features/brief-analyzer` owns source editing, explicit processing consent,
+Gemini request state, Citation Lock verification, highlighting, and requirement
+inspection. The backend asks Gemini for structured candidate claims and exact
+quotations; the browser resolves quotation offsets and Citation Lock assigns
+the decision and evidence trace. Gemini cannot bypass verification.
+
+The Gemini key exists only in backend environment configuration. A request
+without affirmative `external_processing_consent` is rejected. Consent is
+specific to each submitted message and does not imply project synchronization
+or storage. The UI clearly states that the message will be sent to Google for
+analysis.
 
 ### Client state
 

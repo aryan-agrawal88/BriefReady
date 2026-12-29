@@ -3,6 +3,7 @@ import type {
   Requirement,
   RequirementCategory,
   EvidenceSourceType,
+  ClarificationQuestion,
   VerificationResult,
 } from "../../../shared/contracts";
 import { verifyCandidate } from "./citationLock";
@@ -158,6 +159,43 @@ export function analyzeBrief(
     verifications,
     candidateRuleIds,
   );
+  const requirementById = new Map(
+    resolved.requirements.map((requirement) => [requirement.id, requirement]),
+  );
+  const clarificationQuestions: ClarificationQuestion[] = [];
+  const askedConflicts = new Set<string>();
+  for (const verification of resolved.verifications) {
+    const requirement = requirementById.get(verification.requirementId);
+    if (!requirement) continue;
+
+    const needsClarification =
+      verification.decision === "unclear" ||
+      (verification.decision === "rejected" &&
+        (!verification.checks.sourceQuotation.passed ||
+          !verification.checks.numericalConsistency.passed));
+    if (!needsClarification) continue;
+    if (
+      requirement.conflictGroupId &&
+      askedConflicts.has(requirement.conflictGroupId)
+    ) {
+      continue;
+    }
+    if (requirement.conflictGroupId) {
+      askedConflicts.add(requirement.conflictGroupId);
+    }
+
+    clarificationQuestions.push({
+      id: `clarification-${requirement.id}`,
+      requirementId: requirement.id,
+      prompt: requirement.conflictGroupId
+        ? `Which statement about ${requirement.statement.replace(/^[^:]+:\s*/, "")} is correct?`
+        : `Should "${requirement.statement}" be included as a requirement?`,
+      reason: verification.explanation,
+      status: "open",
+      createdAt: new Date().toISOString(),
+    });
+  }
+
   const presentCategories = new Set(
     resolved.requirements.map((requirement) => requirement.category),
   );
@@ -175,5 +213,6 @@ export function analyzeBrief(
     sourceId,
     requirements: resolved.requirements,
     verifications: resolved.verifications,
+    clarificationQuestions,
   };
 }

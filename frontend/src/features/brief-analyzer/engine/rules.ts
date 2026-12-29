@@ -50,7 +50,7 @@ export const DEFAULT_RULES: AnalyzerRule[] = [
     "page-name",
     "page",
     1,
-    /\b(?:home(?:\s?page)?|about|contact|pricing|services|portfolio|gallery|faq)\s+page\b/gi,
+    /\b(?:home(?:\s?page)?|about|contact|pricing|services|portfolio|gallery|faq|menu)\s+page\b|\bmenu\b/gi,
     (match) => `Page: ${match[0]}`,
   ),
   rule(
@@ -99,8 +99,8 @@ export const DEFAULT_RULES: AnalyzerRule[] = [
     "budget",
     "budget",
     1.3,
-    /(?:[$€£₹]\s?\d[\d,.]*(?:\s?(?:k|thousand|million))?|\b\d[\d,.]*\s?(?:USD|INR|EUR|GBP)\b|\b(?:budget|spend|cost\s+limit)\b)/gi,
-    (match) => `Budget: ${match[0]}`,
+    /\b(?:budget|spend|cost\s+limit)\s*(?::|is|of|around|about|up\s+to|under|between)?\s*([$€£₹]\s?\d[\d,.]*(?:\s?(?:k|thousand|million))?|\d[\d,.]*\s?(?:USD|INR|EUR|GBP)|TBD|unknown|flexible|not\s+sure)\b/gi,
+    (match) => `Budget: ${match[1]}`,
   ),
   rule(
     "deadline",
@@ -113,7 +113,7 @@ export const DEFAULT_RULES: AnalyzerRule[] = [
     "content-responsibility",
     "content_responsibility",
     0.8,
-    /\b(?:(?:I|we|you|client)\s+(?:will\s+)?(?:provide|write|create|supply)|content|copy|text)\b/gi,
+    /\b(?:(?:I|we|you|client)\s+(?:(?:will|can)\s+)?(?:provide|write|create|supply|handle)\s+(?:the\s+)?(?:content|copy|text|photos?|images?|assets?)|(?:content|copy|text|photos?|images?|assets?)\s+(?:is|are)\s+(?:provided|supplied|written|created)\s+by\s+(?:me|us|you|the\s+client))\b/gi,
     (match) => `Content responsibility: ${match[0]}`,
   ),
   rule(

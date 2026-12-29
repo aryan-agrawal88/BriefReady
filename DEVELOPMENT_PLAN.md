@@ -8,18 +8,20 @@
 - **Exit criteria:** contracts represent evidence provenance and source ranges;
   architecture docs are reviewable; no existing work is overwritten.
 
-## Milestone 2 — Deterministic analyzer and Citation Lock
+## Milestone 2 — Gemini extraction and Citation Lock
 
-- Implement an extensible deterministic rule registry for requirement
-  categories, uncertainty, negation, missing details, and contradictions.
-- Verify every candidate against the original source using quotation,
+- Add a server-side Gemini integration that returns typed candidate
+  requirements only after explicit, per-message external-processing consent.
+- Keep the API key server-side; never send source text without consent.
+- Verify every model candidate against the original source using quotation,
   numerical consistency, negation, and uncertainty checks.
 - Preserve evidence history and distinguish client text from clarification
   answers.
 - Add tests for positive/negative/conflicting/ambiguous/numeric/unsupported
   cases.
-- **Exit criteria:** unsupported claims cannot be confirmed and exact spans
-  resolve to their source text.
+- **Exit criteria:** unsupported model claims cannot be confirmed and exact
+  spans resolve to their source text; missing credentials/provider failures are
+  surfaced explicitly.
 
 ## Milestone 3 — Analyzer workspace and motion
 
@@ -52,8 +54,9 @@
 
 ## Working conventions
 
-- Keep core extraction deterministic and browser-local; do not add runtime AI
-  dependencies to the analyzer.
+- Treat all Gemini output as untrusted; Citation Lock is the only confirmation
+  mechanism.
+- Require explicit consent before transmitting a client message to Gemini.
 - Keep evidence citations grounded in exact source text and stable offsets.
 - Prefer feature modules with explicit contracts over cross-feature imports.
 - Validate dependencies and their peer compatibility before adding or

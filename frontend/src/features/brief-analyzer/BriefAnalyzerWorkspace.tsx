@@ -1,11 +1,15 @@
-import { useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import type { Requirement, RequirementStatus } from "../../shared/contracts";
 import { useWorkspaceStore } from "../../shared/state/workspaceStore";
 import { analyzeBrief } from "./engine/analyzeBrief";
 import type { BriefAnalysis } from "./engine/types";
 import { CitationShatter } from "./CitationShatter";
-import { PaperBurnTransition } from "./PaperBurnTransition";
+
+const PaperBurnTransition = lazy(async () => {
+  const module = await import("./PaperBurnTransition");
+  return { default: module.PaperBurnTransition };
+});
 
 const samples = [
   {
@@ -34,9 +38,11 @@ interface SourcePreviewProps {
 function SourcePreview({ text, range }: SourcePreviewProps) {
   if (!range) {
     return (
-      <p className="source-preview__empty">
-        Hover or focus a requirement with evidence to locate its source.
-      </p>
+      <div className="source-preview">
+        <p className="source-preview__empty">
+          Hover or focus a requirement with evidence to locate its source.
+        </p>
+      </div>
     );
   }
   if (
@@ -44,15 +50,21 @@ function SourcePreview({ text, range }: SourcePreviewProps) {
     range.end > text.length ||
     range.end <= range.start
   ) {
-    return <p className="source-preview__empty">Source range is unavailable.</p>;
+    return (
+      <div className="source-preview">
+        <p className="source-preview__empty">Source range is unavailable.</p>
+      </div>
+    );
   }
 
   return (
-    <pre className="source-preview__text">
-      {text.slice(0, range.start)}
-      <mark>{text.slice(range.start, range.end)}</mark>
-      {text.slice(range.end)}
-    </pre>
+    <div className="source-preview">
+      <pre className="source-preview__text">
+        {text.slice(0, range.start)}
+        <mark>{text.slice(range.start, range.end)}</mark>
+        {text.slice(range.end)}
+      </pre>
+    </div>
   );
 }
 
@@ -84,6 +96,16 @@ export function BriefAnalyzerWorkspace() {
       ),
     [analysis],
   );
+  const clarificationByRequirementId = useMemo(
+    () =>
+      new Map(
+        (analysis?.clarificationQuestions ?? []).map((question) => [
+          question.requirementId,
+          question,
+        ]),
+      ),
+    [analysis],
+  );
   const selectedRequirement = analysis?.requirements.find(
     (requirement) => requirement.id === selectedRequirementId,
   );
@@ -94,6 +116,7 @@ export function BriefAnalyzerWorkspace() {
       setAnalysisStatus("idle");
       setAnalysis(null);
       setAnalysisError("");
+      setIsBurning(false);
       selectRequirement(null);
     },
     [selectRequirement, setAnalysisStatus, setSourceText],
@@ -163,6 +186,7 @@ export function BriefAnalyzerWorkspace() {
             <button
               className="button button--quiet"
               onClick={pasteFromClipboard}
+              disabled={analysisStatus === "analyzing" || isBurning}
               type="button"
             >
               Paste
@@ -176,6 +200,7 @@ export function BriefAnalyzerWorkspace() {
             className="source-editor"
             value={sourceText}
             onChange={(event) => setSource(event.target.value)}
+            disabled={analysisStatus === "analyzing" || isBurning}
             placeholder="Paste an email, chat, or project brief..."
             spellCheck
           />
@@ -190,6 +215,7 @@ export function BriefAnalyzerWorkspace() {
                 className="sample-chip"
                 key={sample.label}
                 onClick={() => setSource(sample.text)}
+                disabled={analysisStatus === "analyzing" || isBurning}
                 type="button"
               >
                 {sample.label}
@@ -208,12 +234,18 @@ export function BriefAnalyzerWorkspace() {
           )}
           <button
             className="button button--primary analyze-button"
-            disabled={!sourceText.trim() || analysisStatus === "analyzing"}
+            disabled={
+              !sourceText.trim() ||
+              analysisStatus === "analyzing" ||
+              isBurning
+            }
             onClick={runAnalysis}
             type="button"
           >
             {analysisStatus === "analyzing"
               ? "Analyzing evidence..."
+              : isBurning
+                ? "Revealing verified results..."
               : "Analyze message"}
           </button>
         </section>
@@ -324,6 +356,20 @@ export function BriefAnalyzerWorkspace() {
                                 Conflicts with another statement in this message.
                               </p>
                             )}
+                            {clarificationByRequirementId.get(
+                              requirement.id,
+                            ) && (
+                              <div className="clarification-suggestion">
+                                <span>Clarification suggested</span>
+                                <p>
+                                  {
+                                    clarificationByRequirementId.get(
+                                      requirement.id,
+                                    )?.prompt
+                                  }
+                                </p>
+                              </div>
+                            )}
                           </motion.article>
                         </CitationShatter>
                       );
@@ -333,11 +379,13 @@ export function BriefAnalyzerWorkspace() {
               </>
             )}
           </div>
-          <PaperBurnTransition
-            active={isBurning}
-            sourceText={sourceText}
-            onComplete={onBurnComplete}
-          />
+          <Suspense fallback={null}>
+            <PaperBurnTransition
+              active={isBurning}
+              sourceText={sourceText}
+              onComplete={onBurnComplete}
+            />
+          </Suspense>
         </section>
       </div>
     </main>

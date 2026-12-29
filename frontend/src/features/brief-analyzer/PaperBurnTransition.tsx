@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrthographicCamera } from "@react-three/drei";
+import { Canvas, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "motion/react";
 import { gsap } from "gsap";
 import type { ShaderMaterial } from "three";
@@ -56,7 +55,7 @@ interface BurnPlaneProps {
 
 function BurnPlane({ onComplete, reducedMotion }: BurnPlaneProps) {
   const material = useRef<ShaderMaterial>(null);
-  const { viewport } = useThree();
+  const { invalidate, viewport } = useThree();
   const uniforms = useMemo(
     () => ({
       uProgress: { value: 0 },
@@ -65,50 +64,57 @@ function BurnPlane({ onComplete, reducedMotion }: BurnPlaneProps) {
     [],
   );
 
-  useFrame((_, delta) => {
-    uniforms.uTime.value += delta;
-  });
-
   useEffect(() => {
     if (!material.current) return;
     if (reducedMotion) {
+      uniforms.uProgress.value = 1;
+      invalidate();
       onComplete();
       return;
     }
 
-    const progressTween = gsap.to(uniforms.uProgress, {
-      value: 1,
-      duration: 1.35,
-      ease: "power2.inOut",
-    });
-    const copyTween = gsap.to(".paper-burn__copy", {
-      opacity: 0,
-      y: -8,
-      duration: 0.85,
-      ease: "power1.in",
+    const timeline = gsap.timeline({
+      onUpdate: invalidate,
       onComplete,
     });
+    timeline
+      .to(uniforms.uProgress, {
+        value: 1,
+        duration: 1.35,
+        ease: "power2.inOut",
+      })
+      .to(
+        uniforms.uTime,
+        {
+          value: 1.35,
+          duration: 1.35,
+          ease: "none",
+        },
+        0,
+      )
+      .to(
+        ".paper-burn__copy",
+        { opacity: 0, y: -8, duration: 0.85, ease: "power1.in" },
+        0.15,
+      );
+    invalidate();
     return () => {
-      progressTween.kill();
-      copyTween.kill();
+      timeline.kill();
     };
-  }, [onComplete, reducedMotion, uniforms]);
+  }, [invalidate, onComplete, reducedMotion, uniforms]);
 
   return (
-    <>
-      <OrthographicCamera makeDefault position={[0, 0, 2]} />
-      <mesh scale={[viewport.width, viewport.height, 1]}>
-        <planeGeometry args={[1, 1]} />
-        <shaderMaterial
-          ref={material}
-          uniforms={uniforms}
-          vertexShader={vertexShader}
-          fragmentShader={fragmentShader}
-          transparent
-          depthWrite={false}
-        />
-      </mesh>
-    </>
+    <mesh scale={[viewport.width, viewport.height, 1]}>
+      <planeGeometry args={[1, 1]} />
+      <shaderMaterial
+        ref={material}
+        uniforms={uniforms}
+        vertexShader={vertexShader}
+        fragmentShader={fragmentShader}
+        transparent
+        depthWrite={false}
+      />
+    </mesh>
   );
 }
 
@@ -133,7 +139,9 @@ export function PaperBurnTransition({
         className="paper-burn__canvas"
         dpr={[1, 1.5]}
         gl={{ alpha: true, antialias: false }}
+        frameloop="demand"
         orthographic
+        camera={{ position: [0, 0, 2], zoom: 1 }}
       >
         <BurnPlane onComplete={onComplete} reducedMotion={reducedMotion} />
       </Canvas>
