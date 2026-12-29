@@ -1,9 +1,54 @@
 import os
+import secrets
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+ENV_FILE = BASE_DIR / ".env"
+PROCESS_SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+
+
+def _create_local_environment_file() -> None:
+    if ENV_FILE.exists() or any(
+        name in os.environ for name in ("DJANGO_SECRET_KEY", "DB_NAME")
+    ):
+        return
+    process_debug = os.environ.get("DJANGO_DEBUG")
+    if process_debug is not None and process_debug.strip().lower() not in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        return
+
+    content = (
+        "DJANGO_DEBUG=True\n"
+        f"DJANGO_SECRET_KEY={secrets.token_urlsafe(64)}\n"
+        "DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1\n"
+        "GEMINI_API_KEY=\n"
+        "GEMINI_MODEL=gemini-helium\n"
+        "GEMINI_TIMEOUT_SECONDS=30\n"
+        "CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173\n"
+        "CSRF_TRUSTED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173\n"
+    )
+    try:
+        descriptor = os.open(
+            ENV_FILE,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+            0o600,
+        )
+    except FileExistsError:
+        return
+
+    with os.fdopen(descriptor, "w", encoding="utf-8") as environment_file:
+        environment_file.write(content)
+
+
+_create_local_environment_file()
+load_dotenv(dotenv_path=ENV_FILE, override=False, encoding="utf-8")
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -26,7 +71,14 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DEBUG is off.")
-    SECRET_KEY = "development-only-not-for-production"
+    if PROCESS_SECRET_KEY is not None:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY cannot be empty when debug mode is on."
+        )
+    SECRET_KEY = secrets.token_urlsafe(64)
+    with ENV_FILE.open("a", encoding="utf-8") as environment_file:
+        environment_file.write(f"\nDJANGO_SECRET_KEY={SECRET_KEY}\n")
+    os.environ["DJANGO_SECRET_KEY"] = SECRET_KEY
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
