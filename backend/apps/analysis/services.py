@@ -1,13 +1,15 @@
-import logging
 import json
+import logging
 from functools import lru_cache
+from typing import get_args
 
+import httpx2
 from django.conf import settings
 from google import genai
-import httpx2
 from pydantic import ValidationError
 
 from apps.analysis.schemas import CandidateExtraction
+from apps.analysis.schemas import RequirementCategory
 
 logger = logging.getLogger(__name__)
 
@@ -25,12 +27,36 @@ class GeminiResponseError(Exception):
 
 
 def _candidate_response_schema() -> dict:
-    schema = CandidateExtraction.model_json_schema()
-    schema["properties"]["candidates"]["items"] = schema["$defs"][
-        "RequirementCandidate"
-    ]
-    schema.pop("$defs")
-    return schema
+    candidate_schema = {
+        "type": "object",
+        "properties": {
+            "category": {
+                "type": "string",
+                "enum": list(get_args(RequirementCategory)),
+            },
+            "statement": {"type": "string"},
+            "anchor": {"type": "string"},
+            "quotation": {"type": "string"},
+            "weight": {"type": "number"},
+        },
+        "required": [
+            "category",
+            "statement",
+            "anchor",
+            "quotation",
+            "weight",
+        ],
+    }
+    return {
+        "type": "object",
+        "properties": {
+            "candidates": {
+                "type": "array",
+                "items": candidate_schema,
+            }
+        },
+        "required": ["candidates"],
+    }
 
 
 @lru_cache(maxsize=1)

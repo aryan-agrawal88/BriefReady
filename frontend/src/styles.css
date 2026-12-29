@@ -550,6 +550,14 @@ button {
   inset: 0;
 }
 
+.paper-burn__fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 42% 50%, rgba(251, 146, 60, 0.55), transparent 25%),
+    #101218;
+}
+
 .paper-burn__copy {
   position: absolute;
   z-index: 1;
