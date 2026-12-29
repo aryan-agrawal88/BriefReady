@@ -69,7 +69,7 @@ class GeminiAnalysisView(APIView):
             if exc.status_code == 429:
                 code = "provider_rate_limited"
                 details = "Gemini is rate limited. Retry later or use local analysis."
-                response_status = status.HTTP_503_SERVICE_UNAVAILABLE
+                response_status = status.HTTP_429_TOO_MANY_REQUESTS
             elif exc.status_code in {401, 403}:
                 code = "provider_authentication_failed"
                 details = (

@@ -262,3 +262,23 @@ class GeminiAnalysisApiTests(APITestCase):
             "provider_authentication_failed",
         )
         self.assertIn("server credentials", response.data["error"]["details"])
+
+    @patch(
+        "apps.analysis.views.extract_candidates",
+        side_effect=GeminiProviderError(429),
+    )
+    def test_provider_rate_limit_returns_retryable_status(self, _extract_mock):
+        response = self.client.post(
+            "/api/analysis/analyze/",
+            {
+                "sourceText": "I need login.",
+                "externalProcessingConsent": True,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(
+            response.data["error"]["code"],
+            "provider_rate_limited",
+        )

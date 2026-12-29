@@ -53,4 +53,34 @@ describe("analyzeWithOptionalGemini", () => {
       ),
     ).toBe(true);
   });
+
+  it("uses a specific notice when Gemini is rate limited", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: "provider_rate_limited",
+              details: "Gemini is rate limited.",
+            },
+          }),
+          { status: 429 },
+        ),
+      ),
+    );
+
+    const outcome = await analyzeWithOptionalGemini("I need login.", true);
+
+    expect(outcome.fallbackMessage).toBe(
+      "Gemini is rate limited. Showing deterministic local analysis instead.",
+    );
+    expect(
+      outcome.analysis.requirements.some(
+        (requirement) =>
+          requirement.status === "confirmed" &&
+          requirement.statement.toLowerCase().includes("login"),
+      ),
+    ).toBe(true);
+  });
 });
