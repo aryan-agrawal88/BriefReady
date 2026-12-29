@@ -115,6 +115,14 @@ categories from a project plan but does not enumerate them, and no separate
 project plan is present in the worktree. The registry implements only the
 named broad categories; do not infer 22 categories from individual rules.
 
+The prototype lab consumes only `confirmed` requirements. Its registry maps
+supported requirement categories and evidence to controlled HTML templates;
+unmatched and unresolved requirements are omitted. Previews run in sandboxed
+iframes, and generated standalone HTML contains only the selected template,
+its sample-labeled content, and local demonstration interactions. Prototype
+configuration persistence and sharing require a real saved project and an
+authenticated user; guest preview and export remain local.
+
 ## Security and privacy
 
 - Never put credentials or server secrets in frontend configuration.
