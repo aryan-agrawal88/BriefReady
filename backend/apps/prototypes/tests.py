@@ -34,6 +34,7 @@ class PrototypeConfigurationApiTests(APITestCase):
         self.assertEqual(second.status_code, 201, second.data)
         self.assertEqual(first.data["version"], 1)
         self.assertEqual(second.data["version"], 2)
+        self.assertEqual(first.data["configuration"], payload["configuration"])
 
     def test_private_prototype_is_not_visible_to_other_user(self):
         configuration = PrototypeConfiguration.objects.create(

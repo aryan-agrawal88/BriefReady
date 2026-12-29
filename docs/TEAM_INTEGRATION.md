@@ -13,10 +13,15 @@ with an exclusive end so they map to JavaScript `slice` and `indexOf`.
 - `Evidence`: exact quotation, source type/id/label, and optional source range.
 - `VerificationResult`: four Citation Lock checks and final decision.
 - `ClarificationQuestion` / `ClarificationAnswer`: question linkage and
-  independently labeled answer evidence.
+  independently labeled answer evidence. Question responses may include their
+  serialized `answers` list.
 - `ReadinessState` and `PrototypeConfiguration`: Nayan and Aviral integration
   boundaries; their calculations/generation are not implemented by the core
   analyzer.
+
+The prototype API record wraps its page/theme/metadata payload in a
+`configuration` object; the frontend `PrototypeConfiguration` contract mirrors
+that response. Keep generated preview behavior in Aviral's module.
 
 ## Gemini and Citation Lock boundary
 
@@ -70,6 +75,9 @@ explicitly opts in to Gemini processing or separately requests a cloud save.
 - Core BriefReady: Gemini candidate extraction, deterministic Citation Lock,
   evidence history, and source highlighting.
 
-Populate the extensible category registry from the shared project plan when
-available. The 22 feature-category names were not present in the repository
-when this foundation was created and are intentionally not invented.
+The original master prompt names 12 broad categories: project type,
+deliverables, pages, features, design preferences, budget, deadline, content
+responsibility, payment requirements, authentication requirements,
+integrations, and acceptance criteria. It also references 22 feature-category
+names from a project plan without listing them. No separate plan containing
+those names is available here, so no additional categories have been inferred.

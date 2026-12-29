@@ -6,6 +6,8 @@ from typing import get_args
 import httpx2
 from django.conf import settings
 from google import genai
+from google.genai import types
+from google.genai import _interactions_errors
 from pydantic import ValidationError
 
 from apps.analysis.schemas import CandidateExtraction
@@ -19,6 +21,12 @@ class GeminiNotConfiguredError(Exception):
 
 
 class GeminiProviderError(Exception):
+    def __init__(self, status_code: int | None = None):
+        super().__init__(status_code)
+        self.status_code = status_code
+
+
+class GeminiTimeoutError(Exception):
     pass
 
 
@@ -60,8 +68,11 @@ def _candidate_response_schema() -> dict:
 
 
 @lru_cache(maxsize=1)
-def _client_for_key(api_key: str) -> genai.Client:
-    return genai.Client(api_key=api_key)
+def _client_for_key(api_key: str, timeout_ms: int) -> genai.Client:
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=timeout_ms),
+    )
 
 
 def build_extraction_prompt(source_text: str) -> str:
@@ -88,8 +99,10 @@ def extract_candidates(source_text: str) -> CandidateExtraction:
     if not api_key:
         raise GeminiNotConfiguredError
 
+    timeout_seconds = settings.GEMINI_TIMEOUT_SECONDS
+    timeout_ms = int(timeout_seconds * 1000)
     try:
-        interaction = _client_for_key(api_key).interactions.create(
+        interaction = _client_for_key(api_key, timeout_ms).interactions.create(
             model=settings.GEMINI_MODEL,
             input=build_extraction_prompt(source_text),
             response_format={
@@ -98,17 +111,29 @@ def extract_candidates(source_text: str) -> CandidateExtraction:
                 "schema": _candidate_response_schema(),
             },
             store=False,
-            timeout=settings.GEMINI_TIMEOUT_SECONDS,
+            timeout=timeout_seconds,
         )
-    except genai.errors.APIError as exc:
-        logger.warning("Gemini request failed with provider status %s.", exc.code)
-        raise GeminiProviderError from exc
-    except (httpx2.RequestError, TimeoutError) as exc:
+    except _interactions_errors.APITimeoutError as exc:
+        logger.warning("Gemini Interactions API request timed out.")
+        raise GeminiTimeoutError from exc
+    except (httpx2.TimeoutException, TimeoutError) as exc:
+        logger.warning("Gemini request timed out.")
+        raise GeminiTimeoutError from exc
+    except (_interactions_errors.APIError, genai.errors.APIError) as exc:
+        status_code = getattr(exc, "status_code", None) or getattr(
+            exc, "code", None
+        )
+        logger.warning("Gemini request failed with provider status %s.", status_code)
+        raise GeminiProviderError(status_code) from exc
+    except httpx2.RequestError as exc:
         logger.warning("Gemini request could not reach the provider.")
         raise GeminiProviderError from exc
 
     try:
-        return CandidateExtraction.model_validate_json(interaction.output_text)
-    except (ValidationError, TypeError, ValueError) as exc:
+        output_text = interaction.output_text
+        if not isinstance(output_text, str):
+            raise TypeError("Gemini response output_text is not a string.")
+        return CandidateExtraction.model_validate_json(output_text)
+    except (AttributeError, ValidationError, TypeError, ValueError) as exc:
         logger.warning("Gemini returned an invalid structured extraction.")
         raise GeminiResponseError from exc

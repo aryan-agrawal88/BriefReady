@@ -2,14 +2,28 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema, extend_schema_view
 
+from config.openapi import UUID_PATH_ID
 from apps.clarifications.models import ClarificationQuestion
 from apps.clarifications.serializers import (
     ClarificationAnswerSerializer,
+    ClarificationAnswerCreateSerializer,
     ClarificationQuestionSerializer,
 )
 
 
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[UUID_PATH_ID]),
+    update=extend_schema(parameters=[UUID_PATH_ID]),
+    partial_update=extend_schema(parameters=[UUID_PATH_ID]),
+    destroy=extend_schema(parameters=[UUID_PATH_ID]),
+    answers=extend_schema(
+        parameters=[UUID_PATH_ID],
+        request=ClarificationAnswerCreateSerializer,
+        responses={201: ClarificationAnswerSerializer},
+    ),
+)
 class ClarificationQuestionViewSet(viewsets.ModelViewSet):
     serializer_class = ClarificationQuestionSerializer
     permission_classes = [IsAuthenticated]

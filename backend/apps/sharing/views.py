@@ -10,11 +10,32 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema, extend_schema_view
 
 from apps.sharing.models import ProjectShare
-from apps.sharing.serializers import ProjectShareSerializer, ShareCreateSerializer
+from apps.sharing.serializers import (
+    ProjectShareSerializer,
+    ShareCreateResponseSerializer,
+    ShareCreateSerializer,
+)
+from config.openapi import (
+    ApiErrorSerializer,
+    SharedProjectResponseSerializer,
+    UUID_PATH_ID,
+)
 
 
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[UUID_PATH_ID]),
+    create=extend_schema(
+        request=ShareCreateSerializer,
+        responses={201: ShareCreateResponseSerializer, 400: ApiErrorSerializer},
+    ),
+    revoke=extend_schema(
+        parameters=[UUID_PATH_ID],
+        responses={200: ProjectShareSerializer},
+    ),
+)
 class ProjectShareViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
@@ -68,6 +89,9 @@ class SharedProjectView(APIView):
     throttle_scope = "share_access"
     authentication_classes = []
 
+    @extend_schema(
+        responses={200: SharedProjectResponseSerializer, 404: ApiErrorSerializer}
+    )
     def get(self, request, token):
         digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
         share = (

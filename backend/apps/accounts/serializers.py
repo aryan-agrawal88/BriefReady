@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model, password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
+from drf_spectacular.utils import extend_schema_field
 
 from apps.accounts.models import UserProfile
 
@@ -16,13 +17,14 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    profile = serializers.SerializerMethodField()
+    profile = serializers.SerializerMethodField(allow_null=True)
 
     class Meta:
         model = User
         fields = ["id", "username", "email", "profile"]
         read_only_fields = fields
 
+    @extend_schema_field(UserProfileSerializer)
     def get_profile(self, user):
         profile = UserProfile.objects.filter(user=user).first()
         if profile is None:
