@@ -382,7 +382,7 @@ export function PrototypeLab({
                     ref={iframeRef}
                     title="Generated website prototype"
                     srcDoc={previewHtml}
-                    sandbox="allow-scripts allow-popups"
+                    sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
                     referrerPolicy="no-referrer"
                     onLoad={inspectGeneratedComponent}
                   />
