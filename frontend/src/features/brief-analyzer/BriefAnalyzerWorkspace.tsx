@@ -6,7 +6,12 @@ import { analyzeWithOptionalGemini } from "./analyzeWithOptionalGemini";
 import type { BriefAnalysis } from "./engine/types";
 import { ClarificationStudio } from "../clarifications/ClarificationStudio";
 import { ParticleTextLoader } from "../clarifications/ParticleTextLoader";
+import { useClarificationStore } from "../clarifications/state/clarificationStore";
 
+const PrototypeLab = lazy(async () => {
+  const module = await import("../prototype-lab/PrototypeLab");
+  return { default: module.PrototypeLab };
+});
 const PaperBurnTransition = lazy(async () => {
   const module = await import("./PaperBurnTransition");
   return { default: module.PaperBurnTransition };
@@ -76,6 +81,13 @@ function SourcePreview({ text, range }: SourcePreviewProps) {
 export function BriefAnalyzerWorkspace() {
   const reducedMotion = useReducedMotion() ?? false;
   const sourceText = useWorkspaceStore((state) => state.sourceText);
+  const clarificationProjectId = sourceText.slice(0, 64) || "guest-project";
+  const clarificationStateProjectId = useClarificationStore(
+    (state) => state.projectId,
+  );
+  const clarifiedRequirements = useClarificationStore(
+    (state) => state.requirements,
+  );
   const setSourceText = useWorkspaceStore((state) => state.setSourceText);
   const analysisStatus = useWorkspaceStore((state) => state.analysisStatus);
   const setAnalysisStatus = useWorkspaceStore(
@@ -435,9 +447,23 @@ export function BriefAnalyzerWorkspace() {
       </div>
       {analysis && (
         <ClarificationStudio
-          projectId={sourceText.slice(0, 64) || "guest-project"}
+          projectId={clarificationProjectId}
           requirements={analysis.requirements}
         />
+      )}
+      {analysis && (
+        <Suspense fallback={<p role="status">Preparing the prototype studio...</p>}>
+          <PrototypeLab
+            requirements={
+              clarificationStateProjectId === clarificationProjectId &&
+              clarifiedRequirements.length
+                ? clarifiedRequirements
+                : analysis.requirements
+            }
+            selectedRequirementId={selectedRequirementId}
+            onSelectRequirement={selectRequirement}
+          />
+        </Suspense>
       )}
       <ParticleTextLoader
         active={analysisStatus === "analyzing"}
