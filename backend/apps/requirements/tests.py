@@ -137,6 +137,24 @@ class RequirementApiTests(APITestCase):
 
         self.assertEqual(response.status_code, 201, response.data)
 
+    def test_confirmed_requirement_rejects_uncertainty_marker_yet(self):
+        self.source.source_text = "I need login yet."
+        self.source.save(update_fields=["source_text"])
+        payload = {
+            "projectId": str(self.project.id),
+            "category": "authentication",
+            "statement": "Authentication: login",
+            "status": "confirmed",
+            "weight": 1.0,
+            "evidence": [evidence_for(self.source, 7, 12)],
+            "verification": accepted_verification(),
+        }
+
+        response = self.client.post("/api/requirements/", payload, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Requirement.objects.exists())
+
     def test_another_user_cannot_create_requirement_on_private_project(self):
         self.client.force_authenticate(self.other_user)
         response = self.client.post(

@@ -62,6 +62,13 @@ redact those paths too. Do not set `SECURE_HSTS_INCLUDE_SUBDOMAINS` or
 `SECURE_HSTS_PRELOAD` unless every affected hostname is served exclusively over
 HTTPS.
 
+The Nginx container renders its config template at startup. Compose defaults
+`NGINX_PORT` to `80` and `API_UPSTREAM` to `api:8000`. For a platform that
+provides a dynamic listener port or a differently named internal API service,
+set those environment variables to the assigned port and reachable API
+hostname/port. The Compose host port mapping remains loopback-only and should
+not be used as a public PaaS listener.
+
 ## Production settings and checks
 
 - `DJANGO_DEBUG=False` is the production value. Django refuses to start without

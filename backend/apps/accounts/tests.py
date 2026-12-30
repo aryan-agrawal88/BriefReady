@@ -1,10 +1,11 @@
 from urllib.parse import parse_qs, urlparse
 
+from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
 from django.core.cache import cache
-from django.test import override_settings
+from django.test import RequestFactory, override_settings
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.test import APIClient, APITestCase
@@ -13,10 +14,55 @@ from apps.accounts.views import (
     INVALID_RESET_TOKEN_MESSAGE,
     PASSWORD_RESET_GENERIC_MESSAGE,
 )
+from apps.accounts.models import UserProfile
+from apps.clarifications.models import ClarificationAnswer, ClarificationQuestion
+from apps.projects.models import Project, ProjectSource, ProjectVersion
+from apps.prototypes.models import PrototypeConfiguration
+from apps.requirements.models import Requirement
+from apps.sharing.models import ClientQuestionnaire, ProjectShare
+from config.admin import StaffReadOnlyModelAdmin
 
 User = get_user_model()
 SAFE_PASSWORD = "Long-safe-password-489!"
 NEW_SAFE_PASSWORD = "Another-strong-password-912!"
+
+
+class AdminVisibilityTests(APITestCase):
+    def test_project_data_is_registered_read_only_without_share_digests(self):
+        user = User.objects.create_superuser(
+            username="admin-visibility",
+            email="admin@example.test",
+            password=SAFE_PASSWORD,
+        )
+        request = RequestFactory().get("/admin/")
+        request.user = user
+        models = (
+            UserProfile,
+            Project,
+            ProjectSource,
+            ProjectVersion,
+            Requirement,
+            ClarificationQuestion,
+            ClarificationAnswer,
+            PrototypeConfiguration,
+            ProjectShare,
+            ClientQuestionnaire,
+        )
+
+        for model in models:
+            with self.subTest(model=model.__name__):
+                model_admin = admin.site._registry[model]
+                self.assertIsInstance(model_admin, StaffReadOnlyModelAdmin)
+                self.assertTrue(model_admin.has_view_permission(request))
+                self.assertFalse(model_admin.has_add_permission(request))
+                self.assertFalse(model_admin.has_change_permission(request))
+                self.assertFalse(model_admin.has_delete_permission(request))
+
+        self.assertIn("token_digest", admin.site._registry[ProjectShare].exclude)
+        self.assertIn(
+            "token_digest",
+            admin.site._registry[ClientQuestionnaire].exclude,
+        )
 
 
 class AccountApiTests(APITestCase):

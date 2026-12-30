@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">BriefReady's evidence-first project flow</title>
+  <desc id="description">A client brief flows through local analysis and Citation Lock, represented by an isometric readiness cube, into confirmed, unclear, and missing requirements.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1200" y2="520" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111020"/>
+      <stop offset="1" stop-color="#080D14"/>
+    </linearGradient>
+    <linearGradient id="top" x1="480" y1="125" x2="690" y2="255" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#6D43D9"/>
+    </linearGradient>
+    <linearGradient id="left" x1="445" y1="190" x2="600" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#087B9A"/>
+    </linearGradient>
+    <linearGradient id="right" x1="755" y1="190" x2="600" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5369D8"/>
+      <stop offset="1" stop-color="#283778"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#A7B2D0" stroke-opacity=".055"/>
+    </pattern>
+    <filter id="glow" x="400" y="70" width="400" height="390" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M1 1L6 4L1 7" stroke="#8B5CF6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="520" rx="28" fill="url(#background)"/>
+  <rect width="1200" height="520" rx="28" fill="url(#grid)"/>
+  <text x="56" y="60" fill="#A78BFA" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700" letter-spacing="2.8">FROM CONVERSATION TO CLEAR SCOPE</text>
+  <text x="56" y="92" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="22" font-weight="650">Evidence in. Assumptions out.</text>
+
+  <rect x="56" y="192" width="236" height="168" rx="18" fill="#151722" stroke="#343445"/>
+  <rect x="76" y="214" width="32" height="32" rx="10" fill="#8B5CF6" fill-opacity=".17"/>
+  <path d="M85 222H99V232H91L87 236V232H85V222Z" stroke="#B9A3FF" stroke-width="1.5" stroke-linejoin="round"/>
+  <text x="120" y="228" fill="#A78BFA" font-family="Inter,Segoe UI,sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">01 · CLIENT BRIEF</text>
+  <text x="76" y="278" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="17" font-weight="600">Everyday language</text>
+  <text x="76" y="306" fill="#9AA3B8" font-family="Inter,Segoe UI,sans-serif" font-size="13">Chat, email, or project notes</text>
+  <text x="76" y="332" fill="#667085" font-family="JetBrains Mono,Consolas,monospace" font-size="11">Original source stays traceable</text>
+
+  <path d="M310 276H404" stroke="#8B5CF6" stroke-opacity=".75" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="314" y="260" fill="#9AA3B8" font-family="Inter,Segoe UI,sans-serif" font-size="10" letter-spacing=".8">LOCAL ANALYSIS</text>
+
+  <ellipse cx="600" cy="312" rx="145" ry="113" fill="#22D3EE" fill-opacity=".22" filter="url(#glow)"/>
+  <text x="600" y="127" text-anchor="middle" fill="#C4B5FD" font-family="Inter,Segoe UI,sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">02 · CITATION LOCK + READINESS</text>
+  <path d="M600 140L755 217L600 295L445 217L600 140Z" fill="url(#top)" stroke="#D8CCFF" stroke-opacity=".8" stroke-width="1.5"/>
+  <path d="M445 217L600 295V445L445 367V217Z" fill="url(#left)" stroke="#7BE8F4" stroke-opacity=".7" stroke-width="1.5"/>
+  <path d="M755 217L600 295V445L755 367V217Z" fill="url(#right)" stroke="#A8B6FF" stroke-opacity=".65" stroke-width="1.5"/>
+
+  <g stroke="#F8FAFC" stroke-opacity=".3" stroke-width="1">
+    <path d="M561 159L716 236M522 178L677 255M484 198L639 275"/>
+    <path d="M639 159L484 236M677 178L522 255M716 198L561 275"/>
+    <path d="M484 237L484 387M522 256L522 406M561 276L561 426"/>
+    <path d="M445 255L600 333M445 292L600 370M445 330L600 408"/>
+    <path d="M716 237L716 387M678 256L678 406M639 276L639 426"/>
+    <path d="M755 255L600 333M755 292L600 370M755 330L600 408"/>
+  </g>
+  <rect x="522" y="458" width="156" height="28" rx="14" fill="#0C111A" stroke="#34404F"/>
+  <circle cx="541" cy="472" r="4" fill="#22D3EE"/>
+  <text x="552" y="476" fill="#CBD5E1" font-family="Inter,Segoe UI,sans-serif" font-size="11" font-weight="600">64-BLOCK READINESS</text>
+
+  <path d="M796 276H886" stroke="#22D3EE" stroke-opacity=".75" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="799" y="260" fill="#9AA3B8" font-family="Inter,Segoe UI,sans-serif" font-size="10" letter-spacing=".8">VERIFIED SCOPE</text>
+
+  <rect x="908" y="192" width="236" height="168" rx="18" fill="#151722" stroke="#343445"/>
+  <text x="932" y="229" fill="#A78BFA" font-family="Inter,Segoe UI,sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">03 · REVIEWABLE RESULTS</text>
+  <circle cx="944" cy="270" r="5" fill="#34D399"/>
+  <text x="960" y="274" fill="#E2E8F0" font-family="Inter,Segoe UI,sans-serif" font-size="14" font-weight="600">Confirmed</text>
+  <circle cx="944" cy="306" r="5" fill="#FBBF24"/>
+  <text x="960" y="310" fill="#E2E8F0" font-family="Inter,Segoe UI,sans-serif" font-size="14" font-weight="600">Unclear</text>
+  <circle cx="944" cy="342" r="5" fill="#64748B"/>
+  <text x="960" y="346" fill="#E2E8F0" font-family="Inter,Segoe UI,sans-serif" font-size="14" font-weight="600">Missing</text>
+
+  <text x="600" y="507" text-anchor="middle" fill="#7D879A" font-family="Inter,Segoe UI,sans-serif" font-size="11">Private by default · Optional Gemini processing requires explicit consent</text>
+</svg>

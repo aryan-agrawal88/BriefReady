@@ -7,8 +7,14 @@ from apps.projects.models import Project, ProjectSource
 DENIAL_BEFORE = re.compile(
     r"\b(?:no|not|never|don't need|do not need|doesn't need|does not need|"
     r"don't want|do not want|don't like|do not like|shouldn't|should not|"
+    r"doesn't like|does not like|"
     r"not required|not needed|not necessary|do not require|does not require|"
     r"don't require|without)\s+(?:[\w-]+\s+){0,2}$",
+    re.IGNORECASE,
+)
+ABSENCE_BEFORE = re.compile(
+    r"\b(?:don't have|do not have|doesn't have|does not have|"
+    r"haven't got|hasn't got)\s+(?:[\w-]+\s+){0,2}$",
     re.IGNORECASE,
 )
 DENIAL_AFTER = re.compile(
@@ -18,7 +24,7 @@ DENIAL_AFTER = re.compile(
 )
 UNCERTAINTY = re.compile(
     r"\b(?:maybe|perhaps|possibly|might|could|not sure|uncertain|later|"
-    r"if possible|eventually|asap|soon|tbd|to be decided|around)\b",
+    r"if possible|eventually|asap|soon|tbd|to be decided|around|yet)\b",
     re.IGNORECASE,
 )
 INTENT = re.compile(
@@ -177,7 +183,11 @@ def validate_confirmed_citations(
         anchor_end = anchor_start + len(anchor)
         before = source_text[max(0, anchor_start - 60) : anchor_start]
         after = source_text[anchor_end : min(len(source_text), anchor_end + 40)]
-        if DENIAL_BEFORE.search(before) or DENIAL_AFTER.search(after):
+        if (
+            DENIAL_BEFORE.search(before)
+            or DENIAL_AFTER.search(after)
+            or ABSENCE_BEFORE.search(before)
+        ):
             raise CitationValidationError(
                 "Negated requirements cannot be saved as confirmed."
             )
